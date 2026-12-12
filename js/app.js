@@ -134,7 +134,7 @@
     if (!isStaff()) {
       var r = S.boot.user.vai_tro;
       return showStatus(r === 'HOCSINH' ? 'Trang này dành cho giáo viên' : 'Tài khoản này chưa dùng được trang này',
-        r === 'HOCSINH' ? 'Học sinh làm bài kiểm tra tại ' + (CFG.MOODLE_URL || '') + '.' : 'Hãy liên hệ quản trị để được cấp quyền phù hợp.', 'vang');
+        r === 'HOCSINH' ? 'Học sinh làm bài kiểm tra tại ' + (CFG.MOODLE_URL || '') + '.' : 'Vai trò hệ thống đọc được là “' + r + '”. Trang này dùng cho Giáo viên, Tổ trưởng hoặc Quản trị. Hãy liên hệ quản trị để được cấp quyền phù hợp.', 'vang');
     }
     route();
   }
@@ -143,8 +143,9 @@
     var u = S.boot.user, w = who();
     var nav = '<h2>Quy trình soạn đề</h2><ol>' +
       '<li><a href="#/trang-chu"' + (active === 'trang-chu' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">•</span>Trang chủ</a></li>' +
-      ['Lập ma trận', 'Soạn câu hỏi', 'Chờ duyệt', 'Xuất cho Moodle'].map(function (t, i) {
-        return '<li><span class="chua"><span class="so" aria-hidden="true">' + (i + 1) + '</span>' + esc(t) + '<span class="sap">Sắp có</span></span></li>';
+      '<li><a href="#/ma-tran"' + (active === 'ma-tran' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">1</span>Lập ma trận</a></li>' +
+      ['Soạn câu hỏi', 'Chờ duyệt', 'Xuất cho Moodle'].map(function (t, i) {
+        return '<li><span class="chua"><span class="so" aria-hidden="true">' + (i + 2) + '</span>' + esc(t) + '<span class="sap">Sắp có</span></span></li>';
       }).join('') + '</ol>';
     if (isAdmin()) {
       nav += '<h2>Quản trị</h2><ul>' +
@@ -163,6 +164,7 @@
 
   function route() {
     var h = (location.hash || '#/trang-chu').replace(/^#\/?/, '');
+    if (/^ma-tran/.test(h) && KT.views && KT.views.matrix) return KT.views.matrix(h);
     if (h === 'nguoi-dung' && isAdmin()) return viewUsers();
     if (h === 'cai-dat' && isAdmin()) return viewSettings();
     viewHome();
@@ -192,7 +194,7 @@
         '<p>' + ai + '</p>' + note +
         '<section class="phan"><h2>Bốn bước từ ma trận đến đề trên Moodle</h2>' +
         '<ol class="buoc">' + steps.map(function (s, i) {
-          return '<li><span class="so">' + (i + 1) + '</span><div><h3>' + esc(s[0]) + '</h3><p>' + esc(s[1]) + '</p></div><span class="nhan">Sắp có</span></li>';
+          return '<li><span class="so">' + (i + 1) + '</span><div><h3>' + esc(s[0]) + '</h3><p>' + esc(s[1]) + '</p></div>' + (i === 0 ? '<a class="btn nho" href="#/ma-tran">Mở</a>' : '<span class="nhan">Sắp có</span>') + '</li>';
         }).join('') + '</ol></section>' +
         '<section class="phan"><h2>Hiện có</h2><p>' + ov.ma_tran + ' ma trận · ' + ov.cau_hoi.tong + ' câu hỏi (' + ov.cau_hoi.da_duyet + ' đã duyệt, ' + ov.cau_hoi.cho_duyet + ' chờ duyệt).</p></section>';
     }).catch(fail);
@@ -326,6 +328,8 @@
           '<br>Hãy kiểm tra: khóa dán đủ chưa, khóa còn hiệu lực trong Google AI Studio, và thử lại sau ít phút nếu vượt hạn mức.</div>';
     }).catch(function (e) { busyBtn(btn, false); fail(e); });
   }
+
+  KT.ui = { frame: frame, fail: fail, busy: busyBtn };
 
   /* ---------- Sự kiện chung ---------- */
   document.addEventListener('click', function (ev) {
