@@ -165,3 +165,20 @@ th { font-weight: 600; color: var(--xam); font-size: .88rem; }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
+
+/* ---------- Ma trận ---------- */
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.phan { padding: 1.2rem 1.3rem; border: 1px solid var(--vien); }
+table.mt td { padding: .35rem .4rem; }
+table.mt input[type=text], table.mt select { min-height: 40px; padding: .35rem .5rem; }
+table.mt input.so { width: 5rem; text-align: right; }
+table.mt td:first-child { min-width: 220px; }
+.td-diem { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.loi { border-color: var(--do) !important; box-shadow: 0 0 0 3px var(--do-nhat) !important; }
+.ds { margin: 0 0 .6rem; padding-left: 1.1rem; }
+.ds li { margin: .25rem 0; }
+.tien { display: inline-block; width: 90px; height: 8px; background: #e6ebf3; border-radius: 99px; overflow: hidden; vertical-align: middle; margin-right: .4rem; }
+.tien span { display: block; height: 100%; background: var(--la); }
+input[type=checkbox] { width: 1.2rem; height: 1.2rem; vertical-align: -3px; margin-right: .4rem; accent-color: var(--xanh); }
+table.mt select[data-f=muc_do] { min-width: 8.6rem; }
+table.mt select[data-f=dang] { min-width: 11rem; }
