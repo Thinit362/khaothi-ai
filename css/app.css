@@ -182,3 +182,14 @@ table.mt td:first-child { min-width: 220px; }
 input[type=checkbox] { width: 1.2rem; height: 1.2rem; vertical-align: -3px; margin-right: .4rem; accent-color: var(--xanh); }
 table.mt select[data-f=muc_do] { min-width: 8.6rem; }
 table.mt select[data-f=dang] { min-width: 11rem; }
+
+/* Bảng ma trận 20 cột và đặc tả 16 cột */
+table.ma-tran20 th, table.dac-ta16 th { text-align: center; font-size: .85rem; padding: .3rem .35rem; }
+table.ma-tran20 td.so, table.dac-ta16 td.so { text-align: center; }
+table.ma-tran20 input.so { width: 3.2rem; min-height: 34px; padding: .2rem .3rem; text-align: center; }
+table.ma-tran20 tr.tong td { background: var(--xanh-nhat); }
+table.dac-ta16 td { vertical-align: top; font-size: .9rem; }
+table.ma-tran20 td:nth-child(2), table.ma-tran20 td:nth-child(3), table.dac-ta16 td:nth-child(2), table.dac-ta16 td:nth-child(3), table.dac-ta16 td:nth-child(4) { min-width: 150px; text-align: left; }
+details > summary { cursor: pointer; font-weight: 600; color: var(--xanh); }
+table.ma-tran20 th:first-child, table.ma-tran20 td:first-child, table.dac-ta16 th:first-child, table.dac-ta16 td:first-child { width: 2.6rem; min-width: 0; text-align: center; }
+table.ma-tran20, table.dac-ta16 { min-width: 900px; }
