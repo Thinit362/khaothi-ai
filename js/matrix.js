@@ -48,9 +48,11 @@
     KT.api('api_listMatrices', []).then(function (l) {
       cache = l;
       if (!id) return paintList();
+      if (id === 'ai') return KT.views.matrixAI(null, l);
       if (id === 'moi') { M = moi(); return paintEditor(); }
       var f = l.filter(function (x) { return x.ma_tran_id === id; })[0];
       if (!f) { KT.toast('Không tìm thấy ma trận này.', 'err'); location.hash = '#/ma-tran'; return; }
+      if (f.v2) return KT.views.matrixAI(f, l);
       M = JSON.parse(JSON.stringify(f)); M.dirty = false; paintEditor();
     }).catch(ui().fail);
   };
@@ -68,7 +70,7 @@
       : '<div class="rong-trong"><p>Chưa có ma trận nào. Bấm “Tạo ma trận mới” để bắt đầu, hệ thống có sẵn cấu trúc gợi ý để thầy cô chỉ cần điền chủ đề.</p></div>';
     $('#main').innerHTML = '<h1>Lập ma trận</h1>' +
       '<p>Ma trận cho biết đề có bao nhiêu câu ở mỗi chủ đề, mức độ và dạng câu hỏi. Các bước sau (soạn câu hỏi, duyệt, xuất cho Moodle) dựa trên ma trận này.</p>' +
-      '<p><a class="btn" href="#/ma-tran/moi">Tạo ma trận mới</a></p>' +
+      '<p><a class="btn" href="#/ma-tran/ai">Lập ma trận bằng trợ lý AI</a> <a class="btn phu" href="#/ma-tran/moi">Tự nhập từng dòng</a></p>' +
       '<section class="phan"><h2>Ma trận của thầy cô</h2>' + body + '</section>';
     $('#main').onclick = function (ev) {
       var b = ev.target.closest && ev.target.closest('[data-mt=xoa]');
