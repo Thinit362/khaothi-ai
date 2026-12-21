@@ -193,3 +193,45 @@ table.ma-tran20 td:nth-child(2), table.ma-tran20 td:nth-child(3), table.dac-ta16
 details > summary { cursor: pointer; font-weight: 600; color: var(--xanh); }
 table.ma-tran20 th:first-child, table.ma-tran20 td:first-child, table.dac-ta16 th:first-child, table.dac-ta16 td:first-child { width: 2.6rem; min-width: 0; text-align: center; }
 table.ma-tran20, table.dac-ta16 { min-width: 900px; }
+
+/* ---------- Đề kiểm tra: trang đề như bản in ---------- */
+.giay-de { background: #fff; border: 1px solid var(--vien); border-radius: var(--bo); padding: clamp(1rem, 3vw, 2.2rem) clamp(1rem, 4vw, 2.6rem);
+  font-family: 'Times New Roman', Times, serif; font-size: 1.08rem; line-height: 1.5; color: #111; max-width: 900px; }
+.giay-de p { max-width: none; }
+table.dau-de { width: 100%; border: 0; margin-bottom: .6rem; }
+table.dau-de td { border: 0; text-align: center; vertical-align: top; font-size: 1rem; padding: .2rem; width: 50%; }
+.giay-de .ho-ten { margin: .4rem 0 .8rem; }
+.giay-de .phan-de { font-family: inherit; font-size: 1.05rem; margin: 1.1rem 0 .2rem; }
+.giay-de .huong { margin: 0 0 .5rem; }
+.giay-de .het { text-align: center; margin-top: 1.2rem; }
+.cau { padding: .45rem .6rem .5rem; margin: 0 -.6rem .3rem; border-radius: 8px; border: 1px solid transparent; }
+.cau:hover { border-color: var(--vien); }
+.cau.trong { background: #fafbfe; border: 1.5px dashed var(--vien); }
+.cau.sua { background: #f7f9fd; border-color: var(--xanh); font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 1rem; }
+.cau-dau { margin-bottom: .2rem; }
+.pa { display: grid; gap: .15rem 1.2rem; margin: 0 0 .2rem 1.2rem; }
+.pa.pa4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pa.pa2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pa.pa1 { grid-template-columns: 1fr; }
+.y-ds > div { margin: .1rem 0 .1rem 1.2rem; }
+.da-ds, .giay-de .dung::after { display: none; }
+.hien-da .pa .dung { color: var(--la); font-weight: 700; }
+.hien-da .pa .dung::after { display: inline; content: " ✓"; }
+.hien-da .da-ds { display: inline-block; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: .78rem; font-weight: 600; padding: 0 .45rem; border-radius: 99px; }
+.da-ds.d { background: var(--la-nhat); color: var(--la); }
+.da-ds.s { background: var(--do-nhat); color: var(--do); }
+.da-khac { display: none; margin-left: 1.2rem; }
+.hien-da .da-khac { display: block; }
+pre.ma { font-family: Consolas, 'Courier New', monospace; font-size: .92rem; background: #f6f8fb; border: 1px solid #e3e8f0; border-radius: 6px; padding: .5rem .7rem; margin: .35rem 0 .35rem 1.2rem; white-space: pre-wrap; overflow-x: auto; }
+.giay-de code { font-family: Consolas, 'Courier New', monospace; font-size: .95em; }
+.cau-meta { font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: .82rem; color: var(--xam); display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .25rem; }
+.cau-meta .btn.nho { min-height: 30px; padding: .15rem .6rem; font-size: .82rem; }
+.cau-meta .giai { flex-basis: 100%; }
+.vi-tri { background: #eef2f8; border-radius: 6px; padding: .05rem .45rem; }
+label.chon { display: inline-flex; align-items: center; font-weight: 500; gap: .2rem; margin: 0; }
+.quay-nho { display: inline-block; width: .9em; height: .9em; border: 2px solid var(--xanh); border-right-color: transparent; border-radius: 50%; animation: quay .8s linear infinite; vertical-align: -1px; }
+@media (max-width: 700px) { .pa.pa4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pa.pa2 { grid-template-columns: 1fr; } }
+@media print {
+  .dau, .menu, .noi-dung > *:not(.giay-de), .cau-meta { display: none !important; }
+  .giay-de { border: 0; padding: 0; } .noi-dung::before { display: none; } .than { display: block; }
+}
