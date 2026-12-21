@@ -142,6 +142,7 @@
       '<th colspan="3">MC</th><th colspan="3">ĐS</th><th colspan="3">TLN</th><th colspan="3">TL</th></tr><tr>' + [0, 1, 2, 3].map(function () { return '<th>Biết</th><th>Hiểu</th><th>Vận dụng</th>'; }).join('') + '</tr></thead><tbody>' +
       b16.dong.map(function (r) { return '<tr>' + r.map(function (x, k) { return '<td' + (k >= 4 ? ' class="so"' : '') + '>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
       '<div class="hanh-dong" style="margin-top:1rem">' + (W.sua_duoc === false ? '' : '<button type="button" class="btn" data-a="luu" id="bt-luu">Lưu ma trận</button>') +
+      (W.ma_tran_id && !W.dirty && !loi.length ? '<a class="btn" href="#/de/moi/' + esc(W.ma_tran_id) + '">Sinh đề từ ma trận này</a>' : '') +
       '<button type="button" class="btn phu" data-a="copy">Sao chép bảng (Markdown)</button><button type="button" class="btn phu" data-a="word">Tải về cho Word</button><button type="button" class="btn phu" data-a="csv">Tải về CSV</button></div>';
   }
 
@@ -211,7 +212,8 @@
       v2: { cfg: W.cfg, don_vi: W.don_vi, meta: W.meta, rows: W.grid.rows.map(function (r) { return { o: r.o }; }), cau_ds: W.grid.cau_ds }
     }]).then(function (res) {
       ui().busy(btn, false); W.dirty = false; var moiTao = !W.ma_tran_id; W.ma_tran_id = res.ma_tran_id;
-      KT.toast('Đã lưu ma trận “' + res.ten + '”.');
+      KT.toast('Đã lưu ma trận “' + res.ten + '”. Bấm “Sinh đề từ ma trận này” để làm đề.');
+      v3();
       if (moiTao) { try { history.replaceState(null, '', '#/ma-tran/' + res.ma_tran_id); } catch (e) { /* bỏ qua */ } }
     }).catch(function (e) { ui().busy(btn, false); ui().fail(e); });
   }
