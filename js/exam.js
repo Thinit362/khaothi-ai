@@ -12,7 +12,7 @@
     { dang: 'TLN', so: 'III', ten: 'CÂU HỎI TRẢ LỜI NGẮN', huong: function (n) { return 'Thí sinh trả lời từ câu 1 đến câu ' + n + '.'; } },
     { dang: 'TL', so: 'IV', ten: 'TỰ LUẬN', huong: function () { return ''; } }
   ];
-  var LO_MC = 6, LO_DS = 2;          // số vị trí mỗi lần gọi trợ lý AI
+  var LO_MC = 4, LO_DS = 1;          // số vị trí mỗi lần gọi trợ lý AI (nhỏ để Gemini trả lời kịp trong giới hạn của Apps Script)
   var E = null;                      // đề đang mở: { de, ma_tran, cau: {thu_tu: {...}}, slots, hienDapAn, dangSinh }
 
   function ui() { return KT.ui; }
@@ -285,17 +285,22 @@
     for (var j = 0; j < dsy.length; j += LO_DS) lo.push(dsy.slice(j, j + LO_DS));
     E.dangSinh = true; ui().busy(btn, true, 'Trợ lý đang viết…');
     var loi = [], tao = 0, k = 0;
-    function tien(msg) { var el = $('#e-tien'); if (el) el.innerHTML = '<p class="xam" role="status"><span class="quay-nho"></span> ' + esc(msg) + '</p>'; }
+    var t0 = 0, dongHo = null;
+    function tien(msg) {
+      t0 = Date.now(); clearInterval(dongHo);
+      var ve1 = function () { var el = $('#e-tien'); if (el) el.innerHTML = '<p class="xam" role="status"><span class="quay-nho"></span> ' + esc(msg) + ' (' + Math.round((Date.now() - t0) / 1000) + ' giây)</p>'; };
+      ve1(); dongHo = setInterval(ve1, 1000);
+    }
     function tiep() {
       if (k >= lo.length) {
-        E.dangSinh = false; veLai();
+        clearInterval(dongHo); E.dangSinh = false; veLai();
         KT.toast('Đã viết ' + tao + '/' + ds.length + ' câu. Thầy cô đọc kỹ, sửa nếu cần rồi bấm Duyệt.');
         if (loi.length) { var el = $('#e-tien'); if (el) el.innerHTML = '<div class="chu-y">Một số vị trí chưa có câu, bấm “Sinh câu này” để thử lại:<br>' + loi.slice(0, 8).map(esc).join('<br>') + '</div>'; }
         return;
       }
       var b = lo[k++];
       tien('Lượt ' + k + '/' + lo.length + ': đang viết ' + b.map(function (s) { return s.dang === 'DS' ? 'câu đúng/sai ' + s.so : 'câu ' + s.so; }).join(', ') + '…');
-      KT.api('api_genExamSlots', [{ de_id: E.de.de_id, ghi_chu: gc, slots: b.map(function (s) { return { dang: s.dang, so: s.so, row: s.row, muc: s.muc, y: s.y }; }) }], { retries: 1 })
+      KT.api('api_genExamSlots', [{ de_id: E.de.de_id, ghi_chu: gc, slots: b.map(function (s) { return { dang: s.dang, so: s.so, row: s.row, muc: s.muc, y: s.y }; }) }], { retries: 0 })
         .then(function (r) {
           tao += r.tao; loi = loi.concat(r.bo_qua || []);
           r.cau.forEach(function (c) { E.cau[c.thu_tu] = c; });
@@ -303,9 +308,14 @@
           tiep();
         })
         .catch(function (e) {
-          if (e.kind === 'AUTH') { E.dangSinh = false; return ui().fail(e); }
+          if (e.kind === 'AUTH') { clearInterval(dongHo); E.dangSinh = false; return ui().fail(e); }
+          if (/quá lâu/.test(e.message) && b.length > 1) {
+            var nua = Math.ceil(b.length / 2);
+            lo.splice(k, 0, b.slice(0, nua), b.slice(nua));
+            return tiep();
+          }
           loi.push(b.map(function (s) { return s.id; }).join(', ') + ': ' + e.message);
-          if (/giới hạn|nhiều yêu cầu|429/i.test(e.message)) { k = lo.length; }
+          if (/giới hạn|nhiều yêu cầu|429|chưa phản hồi/i.test(e.message)) { k = lo.length; }
           tiep();
         });
     }
