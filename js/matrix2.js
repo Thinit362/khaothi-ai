@@ -20,20 +20,26 @@
         tl: { BIET: { n: 1, d: 1 }, HIEU: { n: 1, d: 1 }, VANDUNG: { n: 1, d: 1 } } } },
     k12: { ten: 'Khối 12: 24 câu trắc nghiệm, 4 câu đúng/sai (45 phút)',
       cfg: { tong_diem: 10, ti_le_muc: [40, 30, 30], ti_le_tn: 100, mc: { n: 24, u: 0.25 }, ds: { cau: 4, y: 4, u: 0.25 }, tln: { n: 0, u: 0.5 },
+        tl: { BIET: { n: 0, d: 0 }, HIEU: { n: 0, d: 0 }, VANDUNG: { n: 0, d: 0 } } } },
+    hsg_en: { ten: 'HSG Toán, KHTN bằng tiếng Anh (Sở GD&ĐT Hải Phòng): 40 câu trắc nghiệm, Hiểu 37,5%, Vận dụng 62,5% (90 phút)',
+      cfg: { tong_diem: 10, ti_le_muc: [0, 37.5, 62.5], ti_le_tn: 100, mc: { n: 40, u: 0.25 }, ds: { cau: 0, y: 4, u: 0.25 }, tln: { n: 0, u: 0.5 },
         tl: { BIET: { n: 0, d: 0 }, HIEU: { n: 0, d: 0 }, VANDUNG: { n: 0, d: 0 } } } }
   };
-  function mauCho(khoi) { return khoi === '12' ? 'k12' : 'k1011'; }
+  function mauCho(khoi, cfg) {
+    if (cfg && cfg.mc && cfg.mc.n === 40 && cfg.ds && cfg.ds.cau === 0) return 'hsg_en';
+    return khoi === '12' ? 'k12' : 'k1011';
+  }
 
   function moi() {
     var k = 'k1011';
     return { ma_tran_id: '', ten: '', khoi: '10', loai: 'GK', thoi_gian_phut: 45, ghi_chu: '', dung_chung: false,
-      meta: { mon: 'Tin học', bo_sach: '', pham_vi: '' }, mau: k, cfg: clone(MAU[k].cfg), don_vi: [], grid: null, buoc: 1, dirty: false };
+      meta: { mon: 'Tin học', bo_sach: '', pham_vi: '', ngon_ngu: 'vi' }, mau: k, cfg: clone(MAU[k].cfg), don_vi: [], grid: null, buoc: 1, dirty: false };
   }
   function tuMaTran(m) {
     var v = m.v2, g = { rows: clone(v.rows), cau_ds: clone(v.cau_ds) };
     g.rows.forEach(function (r, i) { r.chu_de = v.don_vi[i].chu_de; r.noi_dung = v.don_vi[i].noi_dung; });
     return { ma_tran_id: m.ma_tran_id, ten: m.ten, khoi: m.khoi, loai: m.loai, thoi_gian_phut: m.thoi_gian_phut, ghi_chu: m.ghi_chu || '', dung_chung: !!m.dung_chung,
-      meta: clone(v.meta || { mon: 'Tin học', bo_sach: '', pham_vi: '' }), mau: mauCho(m.khoi), cfg: clone(v.cfg), don_vi: clone(v.don_vi), grid: g, buoc: 3, dirty: false, sua_duoc: m.sua_duoc !== false };
+      meta: clone(v.meta || { mon: 'Tin học', bo_sach: '', pham_vi: '' }), mau: mauCho(m.khoi, v.cfg), cfg: clone(v.cfg), don_vi: clone(v.don_vi), grid: g, buoc: 3, dirty: false, sua_duoc: m.sua_duoc !== false };
   }
 
   KT.views = KT.views || {};
@@ -67,9 +73,10 @@
       '<div class="truong"><label for="a-loai">Loại bài kiểm tra</label><select id="a-loai">' + opt(LOAI, W.loai) + '</select></div>' +
       '<div class="truong"><label for="a-tg">Thời gian (phút)</label><input id="a-tg" type="text" inputmode="numeric" value="' + esc(W.thoi_gian_phut) + '"></div></div>' +
       '<div class="hang"><div class="truong"><label for="a-mon">Môn</label><input id="a-mon" type="text" maxlength="40" value="' + esc(d.mon) + '"></div>' +
-      '<div class="truong"><label for="a-bo">Bộ sách (không bắt buộc)</label><input id="a-bo" type="text" maxlength="60" placeholder="Ví dụ: Kết nối tri thức" value="' + esc(d.bo_sach) + '"></div></div>' +
+      '<div class="truong"><label for="a-bo">Bộ sách (không bắt buộc)</label><input id="a-bo" type="text" maxlength="60" placeholder="Ví dụ: Kết nối tri thức" value="' + esc(d.bo_sach) + '"></div>' +
+      '<div class="truong"><label for="a-nn">Ngôn ngữ của đề</label><select id="a-nn">' + opt({ vi: 'Tiếng Việt', en: 'Tiếng Anh' }, d.ngon_ngu === 'en' ? 'en' : 'vi') + '</select></div></div>' +
       '<div class="truong"><label for="a-pv">Phạm vi kiến thức cần kiểm tra</label><textarea id="a-pv" rows="3" maxlength="3000" placeholder="Ví dụ: Chủ đề F, bài 1 đến bài 9 (Giới thiệu các hệ cơ sở dữ liệu)">' + esc(d.pham_vi) + '</textarea></div>' +
-      '<div class="truong"><label for="a-mau">Cấu trúc đề</label><select id="a-mau">' + opt({ k1011: MAU.k1011.ten, k12: MAU.k12.ten }, W.mau) + '</select></div>' +
+      '<div class="truong"><label for="a-mau">Cấu trúc đề</label><select id="a-mau">' + opt({ k1011: MAU.k1011.ten, k12: MAU.k12.ten, hsg_en: MAU.hsg_en.ten }, W.mau) + '</select></div>' +
       '<details><summary>Chỉnh chi tiết cấu trúc đề</summary><div style="margin-top:.8rem">' +
       '<div class="hang">' +
       n('tong_diem', 'Tổng điểm', c.tong_diem) + n('ti_le_muc0', 'Nhận biết (%)', c.ti_le_muc[0]) + n('ti_le_muc1', 'Thông hiểu (%)', c.ti_le_muc[1]) + n('ti_le_muc2', 'Vận dụng (%)', c.ti_le_muc[2]) + '</div>' +
@@ -154,9 +161,15 @@
     else if (el.id === 'a-loai') W.loai = el.value;
     else if (el.id === 'a-mon') W.meta.mon = el.value;
     else if (el.id === 'a-bo') W.meta.bo_sach = el.value;
+    else if (el.id === 'a-nn') W.meta.ngon_ngu = el.value;
     else if (el.id === 'a-pv') W.meta.pham_vi = el.value;
-    else if (el.id === 'a-khoi') { W.khoi = el.value; W.mau = mauCho(W.khoi); W.cfg = clone(MAU[W.mau].cfg); W.grid = null; v1(); v3(); }
-    else if (el.id === 'a-mau') { W.mau = el.value; W.cfg = clone(MAU[W.mau].cfg); if (W.mau === 'k12' && W.khoi !== '12') { W.khoi = '12'; $('#a-khoi').value = '12'; } W.grid = null; v1(); v3(); }
+    else if (el.id === 'a-khoi') { W.khoi = el.value; if (W.mau !== 'hsg_en') { W.mau = mauCho(W.khoi); W.cfg = clone(MAU[W.mau].cfg); } W.grid = null; v1(); v3(); }
+    else if (el.id === 'a-mau') {
+      W.mau = el.value; W.cfg = clone(MAU[W.mau].cfg);
+      if (W.mau === 'k12' && W.khoi !== '12') { W.khoi = '12'; $('#a-khoi').value = '12'; }
+      if (W.mau === 'hsg_en') { W.meta.ngon_ngu = 'en'; W.thoi_gian_phut = 90; W.loai = 'KT'; if (W.khoi === '12') W.khoi = '11'; }
+      W.grid = null; v1(); v3();
+    }
     else if (el.hasAttribute('data-c')) { docCfg(); ktCauTruc(); if (ev.type === 'change') { W.grid = null; v3(); } }
     else if (el.hasAttribute('data-d')) { var i = +el.closest('[data-i]').getAttribute('data-i'), f = el.getAttribute('data-d'); W.don_vi[i][f] = f === 'trong_so' ? Math.min(5, Math.max(1, Math.round(num(el.value)) || 1)) : el.value; W.grid = null; if (ev.type === 'change') v3(); }
     else if (el.hasAttribute('data-y')) { var j = +el.closest('[data-i]').getAttribute('data-i'); W.don_vi[j].yccd = W.don_vi[j].yccd || {}; W.don_vi[j].yccd[el.getAttribute('data-y')] = el.value; if (W.grid) capNhatDacTa(); }

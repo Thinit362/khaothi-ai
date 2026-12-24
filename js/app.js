@@ -146,7 +146,8 @@
       '<li><a href="#/trang-chu"' + (active === 'trang-chu' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">•</span>Trang chủ</a></li>' +
       '<li><a href="#/ma-tran"' + (active === 'ma-tran' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">1</span>Lập ma trận</a></li>' +
       '<li><a href="#/de"' + (active === 'de' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">2</span>Sinh đề, duyệt, xuất GIFT</a></li>' +
-      '<li><a href="#/cham-diem"' + (active === 'cham-diem' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">3</span>Tính điểm từ Moodle</a></li></ol>';
+      '<li><a href="#/cham-diem"' + (active === 'cham-diem' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">3</span>Tính điểm từ Moodle</a></li>' +
+      '<li><a href="#/de-mau"' + (active === 'de-mau' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">✎</span>Đề mẫu cho trợ lý AI</a></li></ol>';
     if (isAdmin()) {
       nav += '<h2>Quản trị</h2><ul>' +
         '<li><a href="#/nguoi-dung"' + (active === 'nguoi-dung' ? ' aria-current="page"' : '') + '>Người dùng' + (S.overview && S.overview.gv_cho_duyet ? ' <span class="nhan do">' + S.overview.gv_cho_duyet + '</span>' : '') + '</a></li>' +
@@ -167,6 +168,7 @@
     if (/^ma-tran/.test(h) && KT.views && KT.views.matrix) return KT.views.matrix(h);
     if (/^de(\/|$)/.test(h) && KT.views && KT.views.exam) return KT.views.exam(h);
     if (h === 'cham-diem' && KT.views && KT.views.cham) return KT.views.cham();
+    if (h === 'de-mau' && KT.views && KT.views.mau) return KT.views.mau();
     if (h === 'nguoi-dung' && isAdmin()) return viewUsers();
     if (h === 'cai-dat' && isAdmin()) return viewSettings();
     viewHome();

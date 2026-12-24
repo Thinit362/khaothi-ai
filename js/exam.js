@@ -19,6 +19,18 @@
   function fmt(n) { return Number(n).toLocaleString('vi-VN', { maximumFractionDigits: 2 }); }
   function vaiTro() { return (KT.me && KT.me.vai_tro) || ''; }
   function laDuyet() { return vaiTro() === 'ADMIN' || vaiTro() === 'TOTRUONG'; }
+  /* Đề tiếng Anh (ngôn ngữ đặt ở ma trận). */
+  function en() { return !!(E && E.ma_tran && E.ma_tran.meta && E.ma_tran.meta.ngon_ngu === 'en'); }
+  function nhanCau(so) { return en() ? 'Question ' + so + ':' : 'Câu ' + so + '.'; }
+  function boDau(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); }
+  var MON_EN = { 'vat li': 'PHYSICS', 'vat ly': 'PHYSICS', 'hoa hoc': 'CHEMISTRY', 'sinh hoc': 'BIOLOGY', 'toan': 'MATHEMATICS',
+    'khoa hoc tu nhien': 'NATURAL SCIENCE', 'tin hoc': 'INFORMATICS', 'dia li': 'GEOGRAPHY', 'dia ly': 'GEOGRAPHY', 'lich su': 'HISTORY' };
+  function monEn(mon) {
+    var k = boDau(mon).toLowerCase().replace(/\(.*?\)|tieng anh|english/g, '').replace(/\s+/g, ' ').trim();
+    return MON_EN[k] || boDau(mon).toUpperCase();
+  }
+  function laHsg() { var c = E.ma_tran.cfg; return c.mc.n === 40 && c.ds.cau === 0; }
+  function chiTracNghiem() { return PHAN.every(function (ph) { return ph.dang === 'MC' || !soPhan(ph.dang); }); }
 
   /* ---------- Hiển thị văn bản câu hỏi: khối mã ```, mã `…`, xuống dòng, công thức $…$ ---------- */
   function rich(s) {
@@ -175,6 +187,14 @@
   /* ---------- Trang đề như bản in ---------- */
   function dauDe() {
     var d = E.de, mt = E.ma_tran, nh = (KT.site && KT.site.nam_hoc) || '';
+    if (en()) {
+      var truong = boDau(String(KT.cfg.TEN_TRUONG || '').replace(/^\s*(trường\s+)?THPT\s*/i, '')).toUpperCase();
+      var loaiEn = laHsg() ? 'MATHEMATICS AND SCIENCE COMPETITION<br>IN ENGLISH' : (mt.loai === 'GK' ? 'MID-TERM TEST' : (mt.loai === 'CK' ? 'END-OF-TERM TEST' : 'TEST'));
+      return '<table class="dau-de"><tr><td><b>HAI PHONG DEPARTMENT OF<br>EDUCATION AND TRAINING</b><br><b>' + esc(truong ? truong + ' HIGH SCHOOL' : 'HIGH SCHOOL') + '</b><br>--------------------</td>' +
+        '<td><b>' + loaiEn + (nh ? ', SCHOOL YEAR: ' + esc(nh.replace('-', ' – ')) : '') + '</b><br><b>SUBJECT: ' + esc(monEn(d.mon)) + (laHsg() ? '' : ' ' + esc(d.khoi)) + '</b><br>' +
+        '<b>TEST CODE: ' + esc(d.ma_de) + '</b><br>Time allowance: ' + esc(mt.thoi_gian_phut) + ' minutes</td></tr></table>' +
+        '<p class="ho-ten"><i>Full name: ............................................ Class: .............. Candidate number: ..............</i></p>';
+    }
     var loai = mt.loai === 'GK' ? 'GIỮA' : 'CUỐI';
     return '<table class="dau-de"><tr><td><b>SỞ GD&amp;ĐT HẢI PHÒNG</b><br><b>' + esc(((KT.cfg.TEN_TRUONG || 'TRƯỜNG THPT')).toUpperCase().replace(/^THPT/, 'TRƯỜNG THPT')) + '</b><br>--------------------</td>' +
       '<td><b>ĐỀ KIỂM TRA ' + loai + ' HỌC KỲ</b><br><b>' + (nh ? 'NĂM HỌC ' + esc(nh) + ' | ' : '') + 'MÔN: ' + esc(String(d.mon).toUpperCase()) + ' ' + esc(d.khoi) + '</b><br>' +
@@ -187,10 +207,20 @@
     PHAN.forEach(function (ph) {
       var n = soPhan(ph.dang);
       if (!n) return;
-      h += '<h3 class="phan-de">PHẦN ' + ph.so + '. ' + ph.ten + ' (' + fmt(diemPhan(ph.dang)) + ' điểm)</h3>' + (ph.huong(n) ? '<p class="huong"><i>' + esc(ph.huong(n)) + '</i></p>' : '');
+      h += tieuDePhan(ph, n, false);
       E.slots.filter(function (s) { return s.dang === ph.dang; }).forEach(function (s) { h += theCau(s, sua); });
     });
-    return h + '<p class="het"><b>----HẾT----</b></p>';
+    return h + '<p class="het"><b>' + (en() ? '--------------THE END--------------' : '----HẾT----') + '</b></p>';
+  }
+  var PHAN_EN = { MC: ['MULTIPLE-CHOICE QUESTIONS', 'Answer questions 1 to {n}. Choose only one correct option for each question.'],
+    DS: ['TRUE/FALSE QUESTIONS', 'Answer questions 1 to {n}. For each statement a), b), c), d), choose True or False.'],
+    TLN: ['SHORT-ANSWER QUESTIONS', 'Answer questions 1 to {n}.'], TL: ['ESSAY QUESTIONS', ''] };
+  function tieuDePhan(ph, n, word) {
+    if (en() && chiTracNghiem()) return '';
+    var ten = en() ? 'PART ' + ph.so + '. ' + PHAN_EN[ph.dang][0] + ' (' + fmt(diemPhan(ph.dang)) + ' points)' : 'PHẦN ' + ph.so + '. ' + ph.ten + ' (' + fmt(diemPhan(ph.dang)) + ' điểm)';
+    var huong = en() ? PHAN_EN[ph.dang][1].replace('{n}', n) : ph.huong(n);
+    return word ? '<p style="margin:10pt 0 2pt"><b>' + esc(ten) + '</b></p>' + (huong ? '<p><i>' + esc(huong) + '</i></p>' : '')
+      : '<h3 class="phan-de">' + esc(ten) + '</h3>' + (huong ? '<p class="huong"><i>' + esc(huong) + '</i></p>' : '');
   }
 
   function nhanMuc(s) {
@@ -201,7 +231,7 @@
     var c = E.cau[s.id], meta;
     var vi = '<span class="vi-tri">' + esc(s.dang === 'DS' ? 'Câu ĐS ' + s.so : 'C' + s.so) + ' · ' + esc(s.noi_dung) + ' · ' + esc(nhanMuc(s)) + '</span>';
     if (!c) {
-      return '<div class="cau trong" data-tt="' + esc(s.id) + '"><p><b>Câu ' + s.so + '.</b> <span class="xam">Chưa có câu hỏi.</span></p>' +
+      return '<div class="cau trong" data-tt="' + esc(s.id) + '"><p><b>' + nhanCau(s.so) + '</b> <span class="xam">Chưa có câu hỏi.</span></p>' +
         '<div class="cau-meta">' + vi + (sua ? ' <button class="btn nho phu" data-e="sinh1" data-tt="' + esc(s.id) + '">Sinh câu này</button>' : '') + '</div></div>';
     }
     if (E.sua === s.id) return formSua(s, c);
@@ -211,7 +241,7 @@
         ' <button class="btn nho phu" data-e="sinh1" data-tt="' + esc(s.id) + '">Sinh lại</button>' +
         (q.trang_thai !== 'DA_DUYET' ? ' <button class="btn nho" data-e="duyet1" data-tt="' + esc(s.id) + '">Duyệt</button>' : '') : '') +
       (q.giai_thich ? '<details class="giai"><summary>Giải thích</summary>' + rich(q.giai_thich) + '</details>' : '') + '</div>';
-    var body = '<div class="cau-dau"><b>Câu ' + s.so + '.</b> ' + rich(q.noi_dung) + '</div>';
+    var body = '<div class="cau-dau"><b>' + nhanCau(s.so) + '</b> ' + rich(q.noi_dung) + '</div>';
     if (q.dang === 'TN4') {
       var dai = Math.max.apply(null, q.lua_chon.map(function (x) { return plain(x).length; }));
       var cot = dai <= 24 ? 4 : (dai <= 52 ? 2 : 1);
@@ -222,7 +252,7 @@
     } else if (q.dang === 'DUNGSAI') {
       body += '<div class="y-ds">' + q.lua_chon.map(function (x, i) {
         var dung = q.dap_an.charAt(i) === 'D';
-        return '<div><b>' + 'abcd'.charAt(i) + ')</b> ' + rich(x) + ' <span class="da-ds ' + (dung ? 'd' : 's') + '">' + (dung ? 'Đúng' : 'Sai') + '</span></div>';
+        return '<div><b>' + 'abcd'.charAt(i) + ')</b> ' + rich(x) + ' <span class="da-ds ' + (dung ? 'd' : 's') + '">' + (dung ? (en() ? 'True' : 'Đúng') : (en() ? 'False' : 'Sai')) + '</span></div>';
       }).join('') + '</div>';
     } else {
       body += '<div class="da-khac"><b>Đáp án:</b> ' + rich(q.dap_an) + '</div>';
@@ -397,9 +427,10 @@
       var g = GIFT, out = ['// ' + opt.tieuDe + '. Tạo bởi ai.khaothihaian.vn.', ''];
       var goc = '$course$/top/' + opt.danhMuc;
       var phanTen = { MC: 'Phần I - Trắc nghiệm', DS: 'Phần II - Đúng sai', TLN: 'Phần III - Trả lời ngắn', TL: 'Phần IV - Tự luận' };
+      var nhanQ = opt.en ? 'Question ' : 'Câu ';
       var dangTruoc = '';
       ds.forEach(function (x) {
-        var s = x.s, q = x.c.q, ten = phanTen[s.dang] + ' - Câu ' + (s.so < 10 ? '0' : '') + s.so;
+        var s = x.s, q = x.c.q, ten = phanTen[s.dang] + ' - ' + nhanQ + (s.so < 10 ? '0' : '') + s.so;
         if (s.dang !== 'DS' && dangTruoc !== s.dang) { out.push('$CATEGORY: ' + goc + '/' + phanTen[s.dang], ''); }
         dangTruoc = s.dang;
         var than = g.gon(g.esc(g.html(q.noi_dung)));
@@ -408,7 +439,7 @@
             return ('ABCD'.charAt(i) === q.dap_an ? '=' : '~') + g.gon(g.esc(g.html(o).replace(/^<p>|<\/p>$/g, '')));
           }).join('\n'), '}', '');
         } else if (q.dang === 'DUNGSAI') {
-          out.push('$CATEGORY: ' + goc + '/' + phanTen.DS + '/Câu ' + s.so, '');
+          out.push('$CATEGORY: ' + goc + '/' + phanTen.DS + '/' + nhanQ + s.so, '');
           q.lua_chon.forEach(function (o, i) {
             var L = 'abcd'.charAt(i);
             out.push('::' + g.esc(ten + L) + '::[html]' + than + g.gon(g.esc('<p><b>' + L + ')</b> ' + g.html(o).replace(/^<p>|<\/p>$/g, '') + '</p>')) +
@@ -429,14 +460,14 @@
     if (t.co < t.tong && !window.confirm('Đề còn thiếu ' + (t.tong - t.co) + ' câu. Vẫn xuất các câu đang có?')) return;
     if (t.duyet < t.co && !window.confirm('Có ' + (t.co - t.duyet) + ' câu chưa duyệt. Vẫn xuất?')) return;
     var d = E.de;
-    var txt = GIFT.tao(ds, { tieuDe: d.ten_de + ', mã đề ' + d.ma_de, danhMuc: (d.mon + ' ' + d.khoi).replace(/[:/\\]/g, ' ') + '/' + d.ten_de.replace(/[:/\\]/g, ' ') + '/Mã đề ' + d.ma_de });
+    var txt = GIFT.tao(ds, { en: en(), tieuDe: d.ten_de + ', mã đề ' + d.ma_de, danhMuc: (d.mon + ' ' + d.khoi).replace(/[:/\\]/g, ' ') + '/' + d.ten_de.replace(/[:/\\]/g, ' ') + '/Mã đề ' + d.ma_de });
     taiTep(tenTep('.gift.txt'), 'text/plain', txt);
     KT.toast('Đã tải tệp GIFT. Trong Moodle: Ngân hàng câu hỏi → Nhập → Định dạng GIFT.');
   }
 
   /* ---------- Tệp Word (đề và đáp án) ---------- */
   function wordCau(x) {
-    var s = x.s, q = x.c.q, h = '<p style="margin:6pt 0 2pt"><b>Câu ' + s.so + '.</b> ' + rich(q.noi_dung) + '</p>';
+    var s = x.s, q = x.c.q, h = '<p style="margin:6pt 0 2pt"><b>' + nhanCau(s.so) + '</b> ' + rich(q.noi_dung) + '</p>';
     if (q.dang === 'TN4') {
       var dai = Math.max.apply(null, q.lua_chon.map(function (o) { return plain(o).length; }));
       var cot = dai <= 24 ? 4 : (dai <= 52 ? 2 : 1), o = q.lua_chon.map(function (t, i) { return '<b>' + 'ABCD'.charAt(i) + '.</b> ' + rich(t); });
@@ -455,17 +486,19 @@
       PHAN.forEach(function (ph) {
         var x = ds.filter(function (y) { return y.s.dang === ph.dang; });
         if (!x.length) return;
-        body += '<p style="margin:10pt 0 2pt"><b>PHẦN ' + ph.so + '. ' + ph.ten + ' (' + fmt(diemPhan(ph.dang)) + ' điểm)</b></p>' + (ph.huong(soPhan(ph.dang)) ? '<p><i>' + esc(ph.huong(soPhan(ph.dang))) + '</i></p>' : '') + x.map(wordCau).join('');
+        body += tieuDePhan(ph, soPhan(ph.dang), true) + x.map(wordCau).join('');
       });
-      body += '<p align="center"><b>----HẾT----</b></p>';
+      body += '<p align="center"><b>' + (en() ? '--------------THE END--------------' : '----HẾT----') + '</b></p>';
     } else {
-      body = '<p align="center"><b>ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM</b><br><b>' + esc(d.ten_de) + ' | MÔN ' + esc(String(d.mon).toUpperCase()) + ' ' + esc(d.khoi) + ' | MÃ ĐỀ ' + esc(d.ma_de) + '</b></p>';
+      var L = en() ? { tieu: 'ANSWER KEY', mon: 'SUBJECT ' + monEn(d.mon), ma: 'TEST CODE', cau: 'Question', da: 'Answer', moi: 'Each correct answer scores ', diem: ' points.', d: 'True', s: 'False', gt: 'EXPLANATIONS (for review)' }
+        : { tieu: 'ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM', mon: 'MÔN ' + String(d.mon).toUpperCase() + ' ' + d.khoi, ma: 'MÃ ĐỀ', cau: 'Câu', da: 'Đáp án', moi: 'Mỗi câu trả lời đúng được ', diem: ' điểm.', d: 'Đúng', s: 'Sai', gt: 'GIẢI THÍCH ĐÁP ÁN (dùng khi chữa bài)' };
+      body = '<p align="center"><b>' + L.tieu + '</b><br><b>' + esc(d.ten_de) + ' | ' + esc(L.mon) + ' | ' + L.ma + ' ' + esc(d.ma_de) + '</b></p>';
       var mc = ds.filter(function (y) { return y.s.dang === 'MC'; });
       if (mc.length) {
-        body += '<p><b>PHẦN I.</b> Mỗi câu trả lời đúng được ' + fmt(E.ma_tran.cfg.mc.u) + ' điểm.</p><table class="ke" border="1" cellspacing="0" cellpadding="4">';
+        body += '<p>' + (en() ? '' : '<b>PHẦN I.</b> ') + L.moi + fmt(E.ma_tran.cfg.mc.u) + L.diem + '</p><table class="ke" border="1" cellspacing="0" cellpadding="4">';
         for (var i = 0; i < mc.length; i += 12) {
           var r = mc.slice(i, i + 12);
-          body += '<tr><td><b>Câu</b></td>' + r.map(function (y) { return '<td align="center">' + y.s.so + '</td>'; }).join('') + '</tr><tr><td><b>Đáp án</b></td>' + r.map(function (y) { return '<td align="center"><b>' + esc(y.c.q.dap_an) + '</b></td>'; }).join('') + '</tr>';
+          body += '<tr><td><b>' + L.cau + '</b></td>' + r.map(function (y) { return '<td align="center">' + y.s.so + '</td>'; }).join('') + '</tr><tr><td><b>' + L.da + '</b></td>' + r.map(function (y) { return '<td align="center"><b>' + esc(y.c.q.dap_an) + '</b></td>'; }).join('') + '</tr>';
         }
         body += '</table>';
       }
@@ -473,12 +506,12 @@
       if (dsy.length) {
         body += '<p style="margin-top:10pt"><b>PHẦN II.</b> Điểm tối đa mỗi câu là 1 điểm: chọn đúng 1 ý được 0,1 điểm; 2 ý được 0,25 điểm; 3 ý được 0,5 điểm; cả 4 ý được 1 điểm.</p>' +
           '<table class="ke" border="1" cellspacing="0" cellpadding="4"><tr><td><b>Câu</b></td><td><b>Ý a)</b></td><td><b>Ý b)</b></td><td><b>Ý c)</b></td><td><b>Ý d)</b></td></tr>' +
-          dsy.map(function (y) { return '<tr><td align="center">' + y.s.so + '</td>' + y.c.q.dap_an.split('').map(function (k) { return '<td align="center">' + (k === 'D' ? 'Đúng' : 'Sai') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+          dsy.map(function (y) { return '<tr><td align="center">' + y.s.so + '</td>' + y.c.q.dap_an.split('').map(function (k) { return '<td align="center">' + (k === 'D' ? L.d : L.s) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
       }
       var khac = ds.filter(function (y) { return y.s.dang === 'TLN' || y.s.dang === 'TL'; });
       if (khac.length) body += '<p style="margin-top:10pt"><b>PHẦN TRẢ LỜI NGẮN, TỰ LUẬN</b></p>' + khac.map(function (y) { return '<p><b>Câu ' + y.s.so + ':</b> ' + rich(y.c.q.dap_an) + '</p>'; }).join('');
       var gt = ds.filter(function (y) { return y.c.q.giai_thich; });
-      if (gt.length) body += '<p style="margin-top:10pt"><b>GIẢI THÍCH ĐÁP ÁN (dùng khi chữa bài)</b></p>' + gt.map(function (y) { return '<p><b>' + (y.s.dang === 'DS' ? 'Câu ĐS ' : 'Câu ') + y.s.so + ':</b> ' + rich(y.c.q.giai_thich) + '</p>'; }).join('');
+      if (gt.length) body += '<p style="margin-top:10pt"><b>' + L.gt + '</b></p>' + gt.map(function (y) { return '<p><b>' + (y.s.dang === 'DS' ? (en() ? 'True/False ' : 'Câu ĐS ') : (en() ? 'Question ' : 'Câu ')) + y.s.so + ':</b> ' + rich(y.c.q.giai_thich) + '</p>'; }).join('');
     }
     var docHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">' +
       '<style>@page{size:A4;margin:1.5cm 1.5cm 1.5cm 2cm}body{font-family:"Times New Roman";font-size:12pt}table.dau-de td{text-align:center;vertical-align:top;font-size:12pt}' +
