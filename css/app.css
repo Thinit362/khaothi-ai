@@ -235,3 +235,17 @@ label.chon { display: inline-flex; align-items: center; font-weight: 500; gap: .
   .dau, .menu, .noi-dung > *:not(.giay-de), .cau-meta { display: none !important; }
   .giay-de { border: 0; padding: 0; } .noi-dung::before { display: none; } .than { display: block; }
 }
+
+/* Bộ mã đề (3.5.0) */
+.tab-ma{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0 .8rem}
+.tab-ma .ma{display:flex;flex-direction:column;align-items:center;min-width:5.5rem;padding:.45rem .8rem;border:1px solid #c9d3e6;border-radius:10px;text-decoration:none;color:inherit;background:#fff}
+.tab-ma .ma b{font-size:1.1rem}
+.tab-ma .ma small{color:#5b6475}
+.tab-ma .ma.dang{border-color:#1a56db;background:#eef3ff;box-shadow:inset 0 -3px 0 #1a56db}
+.tab-ma .ma:focus-visible{outline:3px solid #1a56db;outline-offset:2px}
+
+/* Chấm thi (3.5.0) */
+.bai-lam{white-space:pre-wrap;background:#fafbfe;border:1px solid #e3e8f2;border-radius:8px;padding:.6rem .8rem;margin:.4rem 0;max-height:22rem;overflow:auto;font-size:.98rem;line-height:1.55}
+.goi-y-ai{background:#fff8e6;border-left:4px solid #e0a100;border-radius:6px;padding:.5rem .75rem;margin:.4rem 0}
+.bai-tl{border-bottom:1px solid #e3e8f2;padding-bottom:.8rem}
+input.loi{border-color:#c62828;box-shadow:0 0 0 2px rgba(198,40,40,.2)}
