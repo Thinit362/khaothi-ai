@@ -13,25 +13,47 @@
   function opt(map, sel) { return Object.keys(map).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(map[k]) + '</option>'; }).join(''); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
-  /* Cấu trúc gợi ý theo hướng dẫn: K10, K11 gồm trắc nghiệm, đúng/sai, tự luận; K12 gồm trắc nghiệm và đúng/sai. */
+  /* Cấu trúc đề có sẵn.
+     - Khối 10, 11: CV 7991/BGDĐT-GDTrH (17/12/2024): trắc nghiệm khách quan 7 điểm (nhiều lựa chọn 3; đúng/sai 2; trả lời ngắn 2,
+       môn không dùng trả lời ngắn thì chuyển sang đúng/sai) và tự luận 3 điểm.
+     - Khối 12: theo dạng thức đề thi tốt nghiệp THPT của từng môn.
+     Tổ chuyên môn chỉnh số câu, điểm, tỉ lệ ở "Chỉnh chi tiết cấu trúc đề" nếu kế hoạch của trường khác. */
+  function cau(mcN, mcU, dsCau, tlnN, tlnU, tl, tiLeTn, muc) {
+    return { tong_diem: 10, ti_le_muc: muc || [40, 30, 30], ti_le_tn: tiLeTn, mc: { n: mcN, u: mcU }, ds: { cau: dsCau, y: 4, u: 0.25 }, tln: { n: tlnN, u: tlnU },
+      tl: tl || { BIET: { n: 0, d: 0 }, HIEU: { n: 0, d: 0 }, VANDUNG: { n: 0, d: 0 } } };
+  }
+  var TL3 = { BIET: { n: 0, d: 0 }, HIEU: { n: 1, d: 1 }, VANDUNG: { n: 1, d: 2 } };
   var MAU = {
-    k1011: { ten: 'Khối 10, 11: 12 câu trắc nghiệm, 4 câu đúng/sai, 3 câu tự luận (45 phút)',
-      cfg: { tong_diem: 10, ti_le_muc: [40, 30, 30], ti_le_tn: 70, mc: { n: 12, u: 0.25 }, ds: { cau: 4, y: 4, u: 0.25 }, tln: { n: 0, u: 0.5 },
-        tl: { BIET: { n: 1, d: 1 }, HIEU: { n: 1, d: 1 }, VANDUNG: { n: 1, d: 1 } } } },
-    k12: { ten: 'Khối 12: 24 câu trắc nghiệm, 4 câu đúng/sai (45 phút)',
-      cfg: { tong_diem: 10, ti_le_muc: [40, 30, 30], ti_le_tn: 100, mc: { n: 24, u: 0.25 }, ds: { cau: 4, y: 4, u: 0.25 }, tln: { n: 0, u: 0.5 },
-        tl: { BIET: { n: 0, d: 0 }, HIEU: { n: 0, d: 0 }, VANDUNG: { n: 0, d: 0 } } } },
+    cv_tln: { ten: 'Định kì khối 10, 11 (CV 7991): 12 trắc nghiệm, 2 đúng/sai, 4 trả lời ngắn, 2 tự luận', cfg: cau(12, 0.25, 2, 4, 0.5, TL3, 70) },
+    cv_ds: { ten: 'Định kì khối 10, 11, môn không có trả lời ngắn (CV 7991): 12 trắc nghiệm, 4 đúng/sai, 2 tự luận', cfg: cau(12, 0.25, 4, 0, 0.5, TL3, 70) },
+    tn_toan: { ten: 'Dạng thức tốt nghiệp THPT môn Toán: 12 trắc nghiệm, 4 đúng/sai, 6 trả lời ngắn', cfg: cau(12, 0.25, 4, 6, 0.5, null, 100) },
+    tn_khtn: { ten: 'Dạng thức tốt nghiệp THPT môn Vật lí, Hóa học, Sinh học: 18 trắc nghiệm, 4 đúng/sai, 6 trả lời ngắn', cfg: cau(18, 0.25, 4, 6, 0.25, null, 100) },
+    tn_khac: { ten: 'Dạng thức tốt nghiệp THPT môn Tin học, Lịch sử, Địa lí, GD KT và PL, Công nghệ: 24 trắc nghiệm, 4 đúng/sai', cfg: cau(24, 0.25, 4, 0, 0.5, null, 100) },
+    tn_anh: { ten: 'Ngoại ngữ: 40 câu trắc nghiệm', cfg: cau(40, 0.25, 0, 0, 0.5, null, 100) },
     hsg_en: { ten: 'HSG Toán, KHTN bằng tiếng Anh (Sở GD&ĐT Hải Phòng): 40 câu trắc nghiệm, Hiểu 37,5%, Vận dụng 62,5% (90 phút)',
-      cfg: { tong_diem: 10, ti_le_muc: [0, 37.5, 62.5], ti_le_tn: 100, mc: { n: 40, u: 0.25 }, ds: { cau: 0, y: 4, u: 0.25 }, tln: { n: 0, u: 0.5 },
-        tl: { BIET: { n: 0, d: 0 }, HIEU: { n: 0, d: 0 }, VANDUNG: { n: 0, d: 0 } } } }
+      cfg: cau(40, 0.25, 0, 0, 0.5, null, 100, [0, 37.5, 62.5]) }
   };
+  var TEN_MAU = {}; Object.keys(MAU).forEach(function (k) { TEN_MAU[k] = MAU[k].ten; });
+  var MON_GOI_Y = ['Toán', 'Vật lí', 'Hóa học', 'Sinh học', 'Tin học', 'Lịch sử', 'Địa lí', 'Giáo dục kinh tế và pháp luật', 'Công nghệ', 'Tiếng Anh'];
+  function boDau(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\bly\b/g, 'li').trim(); }
+  /* Cấu trúc gợi ý theo môn và khối. */
+  function goiYMau(mon, khoi) {
+    var m = boDau(mon);
+    if (/tieng anh|ngoai ngu|english/.test(m)) return 'tn_anh';
+    var coTln = /^toan|vat li|hoa hoc|sinh hoc/.test(m);
+    if (khoi === '12') return /^toan/.test(m) ? 'tn_toan' : (coTln ? 'tn_khtn' : 'tn_khac');
+    return coTln ? 'cv_tln' : 'cv_ds';
+  }
+  /* Nhận ra cấu trúc có sẵn từ cấu hình đã lưu; không khớp thì là cấu trúc tự chỉnh. */
   function mauCho(khoi, cfg) {
-    if (cfg && cfg.mc && cfg.mc.n === 40 && cfg.ds && cfg.ds.cau === 0) return 'hsg_en';
-    return khoi === '12' ? 'k12' : 'k1011';
+    if (!cfg) return goiYMau('', khoi);
+    var sig = function (c) { return [c.mc.n, c.mc.u, c.ds.cau, c.tln.n, c.tln.u, c.tl.BIET.d + c.tl.HIEU.d + c.tl.VANDUNG.d, c.ti_le_muc.join('/')].join('|'); };
+    var s = sig(cfg), k = Object.keys(MAU).filter(function (x) { return sig(MAU[x].cfg) === s; })[0];
+    return k || 'tu_chinh';
   }
 
   function moi() {
-    var k = 'k1011';
+    var k = goiYMau('Tin học', '10');
     return { ma_tran_id: '', ten: '', khoi: '10', loai: 'GK', thoi_gian_phut: 45, ghi_chu: '', dung_chung: false,
       meta: { mon: 'Tin học', bo_sach: '', pham_vi: '', ngon_ngu: 'vi' }, mau: k, cfg: clone(MAU[k].cfg), don_vi: [], grid: null, buoc: 1, dirty: false };
   }
@@ -72,17 +94,17 @@
       '<div class="truong"><label for="a-khoi">Khối</label><select id="a-khoi">' + opt({ '10': 'Khối 10', '11': 'Khối 11', '12': 'Khối 12' }, W.khoi) + '</select></div>' +
       '<div class="truong"><label for="a-loai">Loại bài kiểm tra</label><select id="a-loai">' + opt(LOAI, W.loai) + '</select></div>' +
       '<div class="truong"><label for="a-tg">Thời gian (phút)</label><input id="a-tg" type="text" inputmode="numeric" value="' + esc(W.thoi_gian_phut) + '"></div></div>' +
-      '<div class="hang"><div class="truong"><label for="a-mon">Môn</label><input id="a-mon" type="text" maxlength="40" value="' + esc(d.mon) + '"></div>' +
+      '<div class="hang"><div class="truong"><label for="a-mon">Môn</label><input id="a-mon" type="text" maxlength="40" list="ds-mon" value="' + esc(d.mon) + '"><datalist id="ds-mon">' + MON_GOI_Y.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></div>' +
       '<div class="truong"><label for="a-bo">Bộ sách (không bắt buộc)</label><input id="a-bo" type="text" maxlength="60" placeholder="Ví dụ: Kết nối tri thức" value="' + esc(d.bo_sach) + '"></div>' +
       '<div class="truong"><label for="a-nn">Ngôn ngữ của đề</label><select id="a-nn">' + opt({ vi: 'Tiếng Việt', en: 'Tiếng Anh' }, d.ngon_ngu === 'en' ? 'en' : 'vi') + '</select></div></div>' +
       '<div class="truong"><label for="a-pv">Phạm vi kiến thức cần kiểm tra</label><textarea id="a-pv" rows="3" maxlength="3000" placeholder="Ví dụ: Chủ đề F, bài 1 đến bài 9 (Giới thiệu các hệ cơ sở dữ liệu)">' + esc(d.pham_vi) + '</textarea></div>' +
-      '<div class="truong"><label for="a-mau">Cấu trúc đề</label><select id="a-mau">' + opt({ k1011: MAU.k1011.ten, k12: MAU.k12.ten, hsg_en: MAU.hsg_en.ten }, W.mau) + '</select></div>' +
+      '<div class="truong"><label for="a-mau">Cấu trúc đề</label><select id="a-mau">' + opt(W.mau === 'tu_chinh' ? Object.assign({ tu_chinh: 'Cấu trúc tự chỉnh (đang dùng)' }, TEN_MAU) : TEN_MAU, W.mau) + '</select><p class="goi-y">Hệ thống tự gợi ý cấu trúc theo môn và khối. Khối 10, 11 theo CV 7991 của Bộ GD&amp;ĐT; khối 12 theo dạng thức đề tốt nghiệp THPT của môn. Tổ có kế hoạch khác thì chỉnh ở mục dưới.</p></div>' +
       '<details><summary>Chỉnh chi tiết cấu trúc đề</summary><div style="margin-top:.8rem">' +
       '<div class="hang">' +
       n('tong_diem', 'Tổng điểm', c.tong_diem) + n('ti_le_muc0', 'Nhận biết (%)', c.ti_le_muc[0]) + n('ti_le_muc1', 'Thông hiểu (%)', c.ti_le_muc[1]) + n('ti_le_muc2', 'Vận dụng (%)', c.ti_le_muc[2]) + '</div>' +
       '<div class="hang">' + n('mc_n', 'Số câu trắc nghiệm', c.mc.n) + n('mc_u', 'Điểm mỗi câu trắc nghiệm', c.mc.u) +
       n('ds_cau', 'Số câu đúng/sai', c.ds.cau) + n('ds_y', 'Số ý mỗi câu đúng/sai', c.ds.y) + n('ds_u', 'Điểm mỗi ý đúng/sai', c.ds.u) + '</div>' +
-      (W.khoi === '12' ? '' : '<div class="hang">' + n('tln_n', 'Số câu trả lời ngắn', c.tln.n) + n('tln_u', 'Điểm mỗi câu trả lời ngắn', c.tln.u) + '</div>' +
+      ('<div class="hang">' + n('tln_n', 'Số câu trả lời ngắn', c.tln.n) + n('tln_u', 'Điểm mỗi câu trả lời ngắn', c.tln.u) + '</div>' +
         '<div class="hang">' + MUC.map(function (m, i) { return n('tl_n' + i, 'Số câu tự luận, ' + MUC_TEN[m].toLowerCase(), tl[m].n) + n('tl_d' + i, 'Điểm tự luận, ' + MUC_TEN[m].toLowerCase(), tl[m].d); }).join('') + '</div>') +
       '</div></details><div id="a-kt" aria-live="polite" style="margin-top:.8rem"></div>';
     ktCauTruc();
@@ -95,7 +117,7 @@
     var set = function (o, k, id) { var v = g(id); if (!isNaN(v)) o[k] = v; };
     set(c, 'tong_diem', 'tong_diem'); [0, 1, 2].forEach(function (i) { var v = g('ti_le_muc' + i); if (!isNaN(v)) c.ti_le_muc[i] = v; });
     set(c.mc, 'n', 'mc_n'); set(c.mc, 'u', 'mc_u'); set(c.ds, 'cau', 'ds_cau'); set(c.ds, 'y', 'ds_y'); set(c.ds, 'u', 'ds_u');
-    if (W.khoi !== '12') { set(c.tln, 'n', 'tln_n'); set(c.tln, 'u', 'tln_u'); MUC.forEach(function (m, i) { set(c.tl[m], 'n', 'tl_n' + i); set(c.tl[m], 'd', 'tl_d' + i); }); }
+    { set(c.tln, 'n', 'tln_n'); set(c.tln, 'u', 'tln_u'); MUC.forEach(function (m, i) { set(c.tl[m], 'n', 'tl_n' + i); set(c.tl[m], 'd', 'tl_d' + i); }); }
   }
   function ktCauTruc() {
     var c = W.cfg, el = $('#a-kt'); if (!el) return;
@@ -159,14 +181,14 @@
     if (el.id === 'a-ten') W.ten = el.value;
     else if (el.id === 'a-tg') W.thoi_gian_phut = num(el.value);
     else if (el.id === 'a-loai') W.loai = el.value;
-    else if (el.id === 'a-mon') W.meta.mon = el.value;
+    else if (el.id === 'a-mon') { W.meta.mon = el.value; if (ev.type === 'change' && W.mau !== 'hsg_en') { W.mau = goiYMau(W.meta.mon, W.khoi); W.cfg = clone(MAU[W.mau].cfg); W.grid = null; v1(); v3(); } }
     else if (el.id === 'a-bo') W.meta.bo_sach = el.value;
     else if (el.id === 'a-nn') W.meta.ngon_ngu = el.value;
     else if (el.id === 'a-pv') W.meta.pham_vi = el.value;
-    else if (el.id === 'a-khoi') { W.khoi = el.value; if (W.mau !== 'hsg_en') { W.mau = mauCho(W.khoi); W.cfg = clone(MAU[W.mau].cfg); } W.grid = null; v1(); v3(); }
+    else if (el.id === 'a-khoi') { W.khoi = el.value; if (W.mau !== 'hsg_en') { W.mau = goiYMau(W.meta.mon, W.khoi); W.cfg = clone(MAU[W.mau].cfg); } W.grid = null; v1(); v3(); }
     else if (el.id === 'a-mau') {
+      if (!MAU[el.value]) return;
       W.mau = el.value; W.cfg = clone(MAU[W.mau].cfg);
-      if (W.mau === 'k12' && W.khoi !== '12') { W.khoi = '12'; $('#a-khoi').value = '12'; }
       if (W.mau === 'hsg_en') { W.meta.ngon_ngu = 'en'; W.thoi_gian_phut = 90; W.loai = 'KT'; if (W.khoi === '12') W.khoi = '11'; }
       W.grid = null; v1(); v3();
     }

@@ -147,13 +147,15 @@
     if (/\.(xlsx|xls|ods)$/i.test(f.name)) {
       var docBuf = f.arrayBuffer ? f.arrayBuffer() : new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsArrayBuffer(f); });
       return Promise.all([napXlsx(), docBuf]).then(function (r) {
-        var wb = r[0].read(r[1], { type: 'array' });
+        var wb = r[0].read(new Uint8Array(r[1]), { type: 'array' });
         return r[0].utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
       });
     }
     var docText = f.text ? f.text() : new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsText(f); });
     return docText.then(C.parseCSV);
   }
+
+  C.docTep = docTep; C.napXlsx = napXlsx;
 
   KT.views = KT.views || {};
   KT.views.cham = function () {

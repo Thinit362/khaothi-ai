@@ -96,23 +96,32 @@
       $('#main').innerHTML =
         '<h1>Đề kiểm tra</h1>' +
         '<p class="xam">Mỗi đề sinh từ một ma trận có bản đặc tả. Trợ lý AI viết từng câu đúng vị trí, đơn vị kiến thức, mức độ và yêu cầu cần đạt; thầy cô sửa, duyệt rồi xuất tệp cho Moodle.</p>' +
-        '<section class="phan"><h2>Sinh đề mới từ ma trận</h2>' +
+        '<section class="phan"><h2>Sinh bộ đề mới từ ma trận</h2>' +
         (mt.length ? '<div class="bang-boc"><table><thead><tr><th>Ma trận</th><th>Khối</th><th>Số câu</th><th></th></tr></thead><tbody>' +
           mt.map(function (m) {
             return '<tr><td>' + esc(m.ten) + '</td><td>' + esc(m.khoi) + '</td><td>' + m.tong_cau + '</td>' +
-              '<td><a class="btn nho" href="#/de/moi/' + esc(m.ma_tran_id) + '">Sinh đề</a></td></tr>';
+              '<td><a class="btn nho" href="#/de/moi/' + esc(m.ma_tran_id) + '">Sinh bộ đề</a></td></tr>';
           }).join('') + '</tbody></table></div>'
           : '<div class="rong-trong">Chưa có ma trận nào có bản đặc tả. <a href="#/ma-tran/ai">Lập ma trận bằng trợ lý AI</a> trước.</div>') +
         '</section>' +
-        '<section class="phan"><h2>Đề đã tạo</h2>' +
-        (de.length ? '<div class="bang-boc"><table><thead><tr><th>Tên đề</th><th>Môn, khối</th><th>Mã đề</th><th>Số câu</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
-          de.map(function (d) {
-            return '<tr><td><a href="#/de/' + esc(d.de_id) + '">' + esc(d.ten_de) + '</a></td><td>' + esc(d.mon) + ' ' + esc(d.khoi) + '</td><td>' + esc(d.ma_de) + '</td>' +
-              '<td>' + d.so_cau + '</td><td>' + (d.trang_thai === 'DA_DUYET' ? '<span class="nhan la">Đã chốt</span>' : '<span class="nhan">Đang soạn</span>') + '</td>' +
-              '<td><a class="btn nho phu" href="#/de/' + esc(d.de_id) + '">Mở</a></td></tr>';
-          }).join('') + '</tbody></table></div>' : '<div class="rong-trong">Chưa có đề nào.</div>') +
+        '<section class="phan"><h2>Bộ đề đã tạo</h2>' + bangBo(de) +
         '</section>';
     }).catch(ui().fail);
+  }
+
+  /* Gom các mã đề cùng bộ vào một dòng. */
+  function bangBo(de) {
+    if (!de.length) return '<div class="rong-trong">Chưa có đề nào.</div>';
+    var nhom = {}, thuTu = [];
+    de.forEach(function (d) { var k = d.bo_de_id || d.de_id; if (!nhom[k]) { nhom[k] = []; thuTu.push(k); } nhom[k].push(d); });
+    return '<div class="bang-boc"><table><thead><tr><th>Tên đề</th><th>Môn, khối</th><th>Các mã đề</th><th>Trạng thái</th></tr></thead><tbody>' +
+      thuTu.map(function (k) {
+        var ds = nhom[k].sort(function (a, b) { return Number(a.ma_de) - Number(b.ma_de); }), d = ds[0];
+        var chot = ds.filter(function (x) { return x.trang_thai === 'DA_DUYET'; }).length;
+        return '<tr><td><a href="#/de/' + esc(d.de_id) + '">' + esc(d.ten_de) + '</a></td><td>' + esc(d.mon) + ' ' + esc(d.khoi) + '</td>' +
+          '<td>' + ds.map(function (x) { return '<a class="btn nho phu" href="#/de/' + esc(x.de_id) + '" title="' + x.so_cau + ' câu">' + esc(x.ma_de) + '</a>'; }).join(' ') + '</td>' +
+          '<td>' + (chot === ds.length ? '<span class="nhan la">Đã chốt</span>' : '<span class="nhan">Đang soạn</span>' + (chot ? ' ' + chot + '/' + ds.length + ' mã đã chốt' : '')) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
   }
 
   function taoMoi(mtId) {
@@ -120,29 +129,32 @@
       var m = l.filter(function (x) { return x.ma_tran_id === mtId; })[0];
       if (!m || !m.v2) { KT.toast('Không tìm thấy ma trận có bản đặc tả.', 'err'); location.hash = '#/de'; return; }
       $('#main').innerHTML =
-        '<p><a href="#/de">← Đề kiểm tra</a></p><h1>Sinh đề từ ma trận</h1>' +
+        '<p><a href="#/de">← Đề kiểm tra</a></p><h1>Sinh bộ đề từ ma trận</h1>' +
         '<section class="phan"><p><b>' + esc(m.ten) + '</b> · Khối ' + esc(m.khoi) + ' · ' + m.tong_cau + ' câu · ' + fmt(m.tong_diem) + ' điểm</p>' +
         '<form id="fde" novalidate><div class="hang">' +
         '<div class="truong"><label for="d-ten">Tên đề</label><input id="d-ten" type="text" maxlength="120" value="' + esc('Đề ' + m.ten) + '"></div>' +
-        '<div class="truong"><label for="d-ma">Mã đề</label><input id="d-ma" type="text" inputmode="numeric" maxlength="6" value="101"></div></div>' +
-        '<p class="xam">Sau khi tạo, bấm “Sinh các câu còn thiếu”. Trợ lý AI viết lần lượt từng nhóm câu, thường mất 2 đến 4 phút cho một đề.</p>' +
-        '<button class="btn" type="submit">Tạo đề</button></form></section>';
+        '<div class="truong"><label for="d-so">Số mã đề</label><select id="d-so">' + [1, 2, 3, 4, 5, 6].map(function (k) { return '<option' + (k === 4 ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></div>' +
+        '<div class="truong"><label for="d-ma">Mã đề đầu tiên</label><input id="d-ma" type="text" inputmode="numeric" maxlength="6" value="101"></div></div>' +
+        '<p class="xam">Các mã đề cùng ma trận, cùng số câu ở mỗi mức độ nhận thức; câu ở cùng vị trí được trợ lý AI viết khác nhau và bảng đáp án các mã khác nhau. ' +
+        'Sau khi tạo, bấm “Sinh câu còn thiếu cho cả bộ”. Mỗi mã đề thường mất 3 đến 6 phút.</p>' +
+        '<button class="btn" type="submit">Tạo bộ đề</button></form></section>';
       $('#fde').addEventListener('submit', function (ev) {
         ev.preventDefault();
         var btn = $('button[type=submit]', ev.target); ui().busy(btn, true, 'Đang tạo…');
-        KT.api('api_createExam', [{ ma_tran_id: mtId, ten_de: $('#d-ten').value, ma_de: $('#d-ma').value }]).then(function (d) {
-          location.hash = '#/de/' + d.de_id;
+        KT.api('api_createExamSet', [{ ma_tran_id: mtId, ten_de: $('#d-ten').value, so_ma: Number($('#d-so').value), ma_dau: $('#d-ma').value }]).then(function (ds) {
+          location.hash = '#/de/' + ds[0].de_id;
         }).catch(function (e) { ui().busy(btn, false); ui().fail(e); });
       });
     }).catch(ui().fail);
   }
 
   /* ---------- Mở một đề ---------- */
-  function moDe(id) {
+  function moDe(id, sau) {
     KT.api('api_getExam', [id]).then(function (r) {
-      E = { de: r.de, ma_tran: r.ma_tran, cau: {}, slots: dungSlots(r.ma_tran), hienDapAn: true, dangSinh: false, sua: null };
+      E = { de: r.de, bo: r.bo || [r.de], ma_tran: r.ma_tran, cau: {}, slots: dungSlots(r.ma_tran), hienDapAn: true, dangSinh: false, sua: null, ghiChu: E && E.ghiChu };
       r.cau.forEach(function (c) { if (c.q) E.cau[c.thu_tu] = c; });
       ve();
+      if (sau) sau();
     }).catch(function (e) { ui().fail(e); if (e.kind !== 'AUTH') location.hash = '#/de'; });
   }
 
@@ -157,8 +169,9 @@
     $('#main').innerHTML =
       '<p><a href="#/de">← Đề kiểm tra</a></p>' +
       '<h1>' + esc(d.ten_de) + '</h1>' +
-      '<p class="xam">' + esc(d.mon) + ' ' + esc(d.khoi) + ' · Mã đề ' + esc(d.ma_de) + ' · Ma trận: <a href="#/ma-tran/' + esc(E.ma_tran.ma_tran_id) + '">' + esc(E.ma_tran.ten) + '</a> · ' +
+      '<p class="xam">' + esc(d.mon) + ' ' + esc(d.khoi) + ' · <b>Mã đề ' + esc(d.ma_de) + '</b>' + ' · Ma trận: <a href="#/ma-tran/' + esc(E.ma_tran.ma_tran_id) + '">' + esc(E.ma_tran.ten) + '</a> · ' +
         (d.trang_thai === 'DA_DUYET' ? '<span class="nhan la">Đã chốt</span>' : '<span class="nhan">Đang soạn</span>') + '</p>' +
+      (E.bo.length > 1 ? theBo() : '') +
       '<section class="phan">' +
         '<p><span class="tien"><span style="width:' + Math.round(t.co / (t.tong || 1) * 100) + '%"></span></span>' +
         'Đã có <b>' + t.co + '/' + t.tong + '</b> câu · đã duyệt <b>' + t.duyet + '</b>' + (t.thieu ? ' · còn thiếu ' + t.thieu : '') + '</p>' +
@@ -182,6 +195,22 @@
     $('#main').onclick = bam;
     $('#main').onchange = function (ev) { if (ev.target.getAttribute('data-e') === 'hien') { E.hienDapAn = ev.target.checked; $('#giay').classList.toggle('hien-da', E.hienDapAn); } };
     veCongThuc($('#giay'));
+  }
+
+  /* Thanh chọn mã đề trong bộ và các việc làm cho cả bộ. */
+  function theBo() {
+    var tong = E.slots.length, coNay = thongKe().co;
+    var thieu = E.bo.reduce(function (a, x) { return a + (x.trang_thai === 'DA_DUYET' ? 0 : Math.max(0, tong - (x.de_id === E.de.de_id ? coNay : x.so_cau))); }, 0);
+    var sua = E.bo.some(function (x) { return x.sua_duoc && x.trang_thai !== 'DA_DUYET'; });
+    return '<section class="phan bo-de"><h2>Bộ ' + E.bo.length + ' mã đề</h2><div class="tab-ma" role="tablist">' +
+      E.bo.map(function (x) {
+        var nay = x.de_id === E.de.de_id, co = nay ? coNay : x.so_cau;
+        return '<a role="tab" class="ma' + (nay ? ' dang' : '') + '" href="#/de/' + esc(x.de_id) + '"' + (nay ? ' aria-selected="true"' : '') + '>' +
+          '<b>' + esc(x.ma_de) + '</b><small>' + (x.trang_thai === 'DA_DUYET' ? 'đã chốt' : co + '/' + tong + ' câu') + '</small></a>';
+      }).join('') + '</div><div class="hanh-dong">' +
+      (sua && thieu ? '<button class="btn" data-e="sinh-bo">Sinh câu còn thiếu cho cả bộ (' + thieu + ')</button>' : '') +
+      '<button class="btn phu" data-e="gift-bo">Xuất GIFT cả bộ</button>' +
+      '<button class="btn phu" data-e="dapan-bo">Tải đáp án cả bộ (Word)</button></div></section>';
   }
 
   /* ---------- Trang đề như bản in ---------- */
@@ -287,7 +316,7 @@
   function bam(ev) {
     var b = ev.target.closest && ev.target.closest('[data-e]'); if (!b || b.tagName === 'INPUT') return;
     var a = b.getAttribute('data-e'), tt = b.getAttribute('data-tt');
-    if (E.dangSinh && ['sinh', 'sinh1', 'duyet-het', 'xoa-de'].indexOf(a) !== -1) { KT.toast('Trợ lý AI đang viết, hãy chờ xong lượt này.', 'err'); return; }
+    if (E.dangSinh && ['sinh', 'sinh1', 'sinh-bo', 'duyet-het', 'xoa-de', 'gift-bo', 'dapan-bo'].indexOf(a) !== -1) { KT.toast('Trợ lý AI đang viết, hãy chờ xong lượt này.', 'err'); return; }
     if (a === 'sinh') return sinh(E.slots.filter(function (s) { return !E.cau[s.id]; }), b);
     if (a === 'sinh1') {
       if (E.cau[tt] && !window.confirm('Câu hiện tại sẽ được thay bằng câu mới. Tiếp tục?')) return;
@@ -299,6 +328,9 @@
     if (a === 'duyet1') return duyet([E.cau[tt].cau_id], b);
     if (a === 'duyet-het') return duyet(Object.keys(E.cau).map(function (k) { return E.cau[k]; }).filter(function (c) { return c.q.trang_thai !== 'DA_DUYET'; }).map(function (c) { return c.cau_id; }), b);
     if (a === 'gift') return xuatGift();
+    if (a === 'sinh-bo') return sinhBo(b);
+    if (a === 'gift-bo') return xuatBo('gift', b);
+    if (a === 'dapan-bo') return xuatBo('dapan', b);
     if (a === 'word') return xuatWord(false);
     if (a === 'dapan') return xuatWord(true);
     if (a === 'chot' || a === 'mo') return trangThai(a === 'chot' ? 'DA_DUYET' : 'NHAP', b);
@@ -306,15 +338,15 @@
   }
   function veLai() { var y = window.scrollY; ve(); window.scrollTo(0, y); }
 
-  function sinh(ds, btn) {
-    if (!ds.length) return;
+  function sinh(ds, btn, xong) {
+    if (!ds.length) { if (xong) xong(0, [], false); return; }
     var gc = $('#e-gc') ? $('#e-gc').value.trim() : '';
     E.ghiChu = gc;
     var lo = [], mc = ds.filter(function (s) { return s.dang !== 'DS'; }), dsy = ds.filter(function (s) { return s.dang === 'DS'; });
     for (var i = 0; i < mc.length; i += LO_MC) lo.push(mc.slice(i, i + LO_MC));
     for (var j = 0; j < dsy.length; j += LO_DS) lo.push(dsy.slice(j, j + LO_DS));
     E.dangSinh = true; ui().busy(btn, true, 'Trợ lý đang viết…');
-    var loi = [], tao = 0, k = 0;
+    var loi = [], tao = 0, k = 0, dung = false;
     var t0 = 0, dongHo = null;
     function tien(msg) {
       t0 = Date.now(); clearInterval(dongHo);
@@ -323,18 +355,21 @@
     }
     function tiep() {
       if (k >= lo.length) {
-        clearInterval(dongHo); E.dangSinh = false; veLai();
+        clearInterval(dongHo); E.dangSinh = false;
+        if (xong) return xong(tao, loi, dung);
+        veLai();
         KT.toast('Đã viết ' + tao + '/' + ds.length + ' câu. Thầy cô đọc kỹ, sửa nếu cần rồi bấm Duyệt.');
         if (loi.length) { var el = $('#e-tien'); if (el) el.innerHTML = '<div class="chu-y">Một số vị trí chưa có câu, bấm “Sinh câu này” để thử lại:<br>' + loi.slice(0, 8).map(esc).join('<br>') + '</div>'; }
         return;
       }
       var b = lo[k++];
-      tien('Lượt ' + k + '/' + lo.length + ': đang viết ' + b.map(function (s) { return s.dang === 'DS' ? 'câu đúng/sai ' + s.so : 'câu ' + s.so; }).join(', ') + '…');
+      tien((E.bo.length > 1 ? 'Mã ' + E.de.ma_de + ' · ' : '') + 'Lượt ' + k + '/' + lo.length + ': đang viết ' + b.map(function (s) { return s.dang === 'DS' ? 'câu đúng/sai ' + s.so : 'câu ' + s.so; }).join(', ') + '…');
       KT.api('api_genExamSlots', [{ de_id: E.de.de_id, ghi_chu: gc, slots: b.map(function (s) { return { dang: s.dang, so: s.so, row: s.row, muc: s.muc, y: s.y }; }) }], { retries: 0 })
         .then(function (r) {
           tao += r.tao; loi = loi.concat(r.bo_qua || []);
           r.cau.forEach(function (c) { E.cau[c.thu_tu] = c; });
-          var y = window.scrollY; ve(); window.scrollTo(0, y); var nb = $('[data-e=sinh]'); if (nb) ui().busy(nb, true, 'Trợ lý đang viết…');
+          var y = window.scrollY; ve(); window.scrollTo(0, y);
+          ['[data-e=sinh]', '[data-e=sinh-bo]'].forEach(function (q) { var nb = $(q); if (nb) ui().busy(nb, true, 'Trợ lý đang viết…'); });
           tiep();
         })
         .catch(function (e) {
@@ -345,11 +380,63 @@
             return tiep();
           }
           loi.push(b.map(function (s) { return s.id; }).join(', ') + ': ' + e.message);
-          if (/giới hạn|nhiều yêu cầu|429|chưa phản hồi/i.test(e.message)) { k = lo.length; }
+          if (/giới hạn|nhiều yêu cầu|429|chưa phản hồi|hết lượt/i.test(e.message)) { k = lo.length; dung = true; }
           tiep();
         });
     }
     tiep();
+  }
+
+  /* Sinh lần lượt các mã đề trong bộ, mỗi mã các vị trí còn thiếu. */
+  function sinhBo(btn) {
+    var hang = E.bo.filter(function (x) { return x.sua_duoc && x.trang_thai !== 'DA_DUYET'; }).map(function (x) { return x.de_id; });
+    var tong = 0, loiAll = [];
+    function moTiep() {
+      if (!hang.length) {
+        veLai(); KT.toast('Đã viết ' + tong + ' câu cho cả bộ. Thầy cô đọc kỹ, sửa nếu cần rồi bấm Duyệt.');
+        if (loiAll.length) { var el = $('#e-tien'); if (el) el.innerHTML = '<div class="chu-y">Một số vị trí chưa có câu:<br>' + loiAll.slice(0, 10).map(esc).join('<br>') + '</div>'; }
+        return;
+      }
+      var id = hang.shift();
+      var chay = function () {
+        var thieu = E.slots.filter(function (s) { return !E.cau[s.id]; });
+        var nb = $('[data-e=sinh-bo]') || btn;
+        sinh(thieu, nb, function (tao, loi, dung) {
+          tong += tao || 0; loiAll = loiAll.concat((loi || []).map(function (x) { return 'Mã ' + E.de.ma_de + ': ' + x; }));
+          if (dung) hang = [];
+          moTiep();
+        });
+      };
+      if (id === E.de.de_id) chay(); else { history.replaceState(null, '', '#/de/' + id); moDe(id, chay); }
+    }
+    moTiep();
+  }
+
+  /* Xuất cho cả bộ: một tệp GIFT (mỗi mã một danh mục) hoặc một tệp Word đáp án các mã. */
+  function xuatBo(loai, btn) {
+    ui().busy(btn, true, 'Đang tải các mã đề…');
+    var giu = E;
+    Promise.all(E.bo.map(function (x) { return KT.api('api_getExam', [x.de_id]); })).then(function (rs) {
+      var thieu = [], chua = [], phan = [];
+      rs.forEach(function (r) {
+        E = { de: r.de, bo: giu.bo, ma_tran: r.ma_tran, cau: {}, slots: dungSlots(r.ma_tran) };
+        r.cau.forEach(function (c) { if (c.q) E.cau[c.thu_tu] = c; });
+        var t = thongKe();
+        if (t.co < t.tong) thieu.push(r.de.ma_de);
+        if (t.duyet < t.co) chua.push(r.de.ma_de);
+        phan.push(loai === 'gift' ? giftCua() : bodyDapAn());
+      });
+      E = giu; ui().busy(btn, false);
+      if (thieu.length && !window.confirm('Mã ' + thieu.join(', ') + ' còn thiếu câu. Vẫn xuất các câu đang có?')) return;
+      if (chua.length && !window.confirm('Mã ' + chua.join(', ') + ' còn câu chưa duyệt. Vẫn xuất?')) return;
+      var d = E.de, ten = (d.mon + '_' + d.khoi + '_' + d.ten_de + '_bo_' + E.bo.length + '_ma').replace(/[^\wÀ-ỹ\- ]+/g, '').replace(/\s+/g, '_');
+      if (loai === 'gift') {
+        taiTep(ten + '.gift.txt', 'text/plain', phan.join('\n\n'));
+        KT.toast('Đã tải tệp GIFT cả bộ: mỗi mã đề là một danh mục riêng trong ngân hàng câu hỏi Moodle.');
+      } else {
+        taiTep(ten + '_dap-an.doc', 'application/msword', '\ufeff' + docWord(phan.join('<br clear="all" style="page-break-before:always">')));
+      }
+    }).catch(function (e) { E = giu; ui().busy(btn, false); ui().fail(e); });
   }
 
   function giaTriSua(s) {
@@ -455,13 +542,15 @@
     }
   };
 
+  function giftCua() {
+    var d = E.de;
+    return GIFT.tao(cauTheoThuTu(), { en: en(), tieuDe: d.ten_de + ', mã đề ' + d.ma_de, danhMuc: (d.mon + ' ' + d.khoi).replace(/[:/\\]/g, ' ') + '/' + d.ten_de.replace(/[:/\\]/g, ' ') + '/Mã đề ' + d.ma_de });
+  }
   function xuatGift() {
-    var ds = cauTheoThuTu(), t = thongKe();
+    var t = thongKe();
     if (t.co < t.tong && !window.confirm('Đề còn thiếu ' + (t.tong - t.co) + ' câu. Vẫn xuất các câu đang có?')) return;
     if (t.duyet < t.co && !window.confirm('Có ' + (t.co - t.duyet) + ' câu chưa duyệt. Vẫn xuất?')) return;
-    var d = E.de;
-    var txt = GIFT.tao(ds, { en: en(), tieuDe: d.ten_de + ', mã đề ' + d.ma_de, danhMuc: (d.mon + ' ' + d.khoi).replace(/[:/\\]/g, ' ') + '/' + d.ten_de.replace(/[:/\\]/g, ' ') + '/Mã đề ' + d.ma_de });
-    taiTep(tenTep('.gift.txt'), 'text/plain', txt);
+    taiTep(tenTep('.gift.txt'), 'text/plain', giftCua());
     KT.toast('Đã tải tệp GIFT. Trong Moodle: Ngân hàng câu hỏi → Nhập → Định dạng GIFT.');
   }
 
@@ -480,8 +569,11 @@
     return h;
   }
   function xuatWord(dapAn) {
-    var ds = cauTheoThuTu(), d = E.de, body = '';
-    if (!dapAn) {
+    taiTep(tenTep(dapAn ? '_dap-an.doc' : '.doc'), 'application/msword', '\ufeff' + docWord(dapAn ? bodyDapAn() : bodyDe()));
+  }
+  function bodyDe() {
+    var ds = cauTheoThuTu(), body = '';
+    {
       body = dauDe().replace('<table class="dau-de">', '<table class="dau-de" width="100%">');
       PHAN.forEach(function (ph) {
         var x = ds.filter(function (y) { return y.s.dang === ph.dang; });
@@ -489,7 +581,12 @@
         body += tieuDePhan(ph, soPhan(ph.dang), true) + x.map(wordCau).join('');
       });
       body += '<p align="center"><b>' + (en() ? '--------------THE END--------------' : '----HẾT----') + '</b></p>';
-    } else {
+    }
+    return body;
+  }
+  function bodyDapAn() {
+    var ds = cauTheoThuTu(), d = E.de, body = '';
+    {
       var L = en() ? { tieu: 'ANSWER KEY', mon: 'SUBJECT ' + monEn(d.mon), ma: 'TEST CODE', cau: 'Question', da: 'Answer', moi: 'Each correct answer scores ', diem: ' points.', d: 'True', s: 'False', gt: 'EXPLANATIONS (for review)' }
         : { tieu: 'ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM', mon: 'MÔN ' + String(d.mon).toUpperCase() + ' ' + d.khoi, ma: 'MÃ ĐỀ', cau: 'Câu', da: 'Đáp án', moi: 'Mỗi câu trả lời đúng được ', diem: ' điểm.', d: 'Đúng', s: 'Sai', gt: 'GIẢI THÍCH ĐÁP ÁN (dùng khi chữa bài)' };
       body = '<p align="center"><b>' + L.tieu + '</b><br><b>' + esc(d.ten_de) + ' | ' + esc(L.mon) + ' | ' + L.ma + ' ' + esc(d.ma_de) + '</b></p>';
@@ -513,10 +610,12 @@
       var gt = ds.filter(function (y) { return y.c.q.giai_thich; });
       if (gt.length) body += '<p style="margin-top:10pt"><b>' + L.gt + '</b></p>' + gt.map(function (y) { return '<p><b>' + (y.s.dang === 'DS' ? (en() ? 'True/False ' : 'Câu ĐS ') : (en() ? 'Question ' : 'Câu ')) + y.s.so + ':</b> ' + rich(y.c.q.giai_thich) + '</p>'; }).join('');
     }
-    var docHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">' +
+    return body;
+  }
+  function docWord(body) {
+    return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">' +
       '<style>@page{size:A4;margin:1.5cm 1.5cm 1.5cm 2cm}body{font-family:"Times New Roman";font-size:12pt}table.dau-de td{text-align:center;vertical-align:top;font-size:12pt}' +
       'table.pa td{vertical-align:top;font-size:12pt;padding:1pt 4pt}pre{font-family:Consolas,"Courier New";font-size:11pt;margin:3pt 0 3pt 18pt}code{font-family:Consolas,"Courier New"}table.ke td{font-size:12pt}.ho-ten{margin:6pt 0}</style></head><body>' +
       body + '</body></html>';
-    taiTep(tenTep(dapAn ? '_dap-an.doc' : '.doc'), 'application/msword', '\ufeff' + docHtml);
   }
 })();

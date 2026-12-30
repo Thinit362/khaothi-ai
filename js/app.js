@@ -5,7 +5,7 @@
   var app = document.getElementById('app');
   var S = { boot: null, overview: null, pending: [], users: [] };
 
-  var VAI_TRO = { ADMIN: 'Quản trị', TOTRUONG: 'Tổ trưởng (kiểm duyệt)', GIAOVIEN: 'Giáo viên', GIAMSAT: 'Giám thị' };
+  var VAI_TRO = { ADMIN: 'Quản trị', BGH: 'Ban giám hiệu', TOTRUONG: 'Tổ trưởng (kiểm duyệt)', GIAOVIEN: 'Giáo viên' };
   var TRANG_THAI = { ACTIVE: ['Đang dùng', 'la'], PENDING: ['Chờ duyệt', 'vang'], LOCKED: ['Đã khóa', 'do'], REJECTED: ['Đã từ chối', 'do'] };
 
   /* ---------- Tiện ích hiển thị ---------- */
@@ -65,7 +65,7 @@
     loading('Đang kiểm tra tài khoản…');
     KT.api('api_bootstrap', []).then(function (b) {
       S.boot = b;
-      KT.me = b.user || null; KT.site = b.site || {};
+      KT.me = b.user || null; KT.site = b.site || {}; KT.perms = b.perms || [];
       if (b.state === 'READY') return enter();
       if (b.state === 'UNKNOWN') return showRegister();
       if (b.state === 'PENDING') return showStatus('Yêu cầu của bạn đang chờ duyệt',
@@ -128,7 +128,8 @@
   }
 
   /* ---------- Khung chính sau đăng nhập ---------- */
-  function isStaff() { var r = S.boot && S.boot.user && S.boot.user.vai_tro; return r === 'ADMIN' || r === 'TOTRUONG' || r === 'GIAOVIEN'; }
+  function isStaff() { var r = S.boot && S.boot.user && S.boot.user.vai_tro; return r === 'ADMIN' || r === 'BGH' || r === 'TOTRUONG' || r === 'GIAOVIEN'; }
+  function isBgh() { return S.boot && S.boot.user && S.boot.user.vai_tro === 'BGH'; }
   function isAdmin() { return S.boot && S.boot.user && S.boot.user.vai_tro === 'ADMIN'; }
 
   function enter() {
@@ -142,12 +143,13 @@
 
   function frame(active, inner) {
     var u = S.boot.user, w = who();
-    var nav = '<h2>Quy trình soạn đề</h2><ol>' +
+    var nav = isBgh() ? '' : '<h2>Quy trình soạn đề</h2><ol>' +
       '<li><a href="#/trang-chu"' + (active === 'trang-chu' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">•</span>Trang chủ</a></li>' +
       '<li><a href="#/ma-tran"' + (active === 'ma-tran' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">1</span>Lập ma trận</a></li>' +
       '<li><a href="#/de"' + (active === 'de' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">2</span>Sinh đề, duyệt, xuất GIFT</a></li>' +
       '<li><a href="#/cham-diem"' + (active === 'cham-diem' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">3</span>Tính điểm từ Moodle</a></li>' +
       '<li><a href="#/de-mau"' + (active === 'de-mau' ? ' aria-current="page"' : '') + '><span class="so" aria-hidden="true">✎</span>Đề mẫu cho trợ lý AI</a></li></ol>';
+    nav += '<h2>Kỳ thi</h2><ul><li><a href="#/cham-thi"' + (active === 'cham-thi' ? ' aria-current="page"' : '') + '>Chấm thi (làm phách, chấm, khớp phách)</a></li></ul>';
     if (isAdmin()) {
       nav += '<h2>Quản trị</h2><ul>' +
         '<li><a href="#/nguoi-dung"' + (active === 'nguoi-dung' ? ' aria-current="page"' : '') + '>Người dùng' + (S.overview && S.overview.gv_cho_duyet ? ' <span class="nhan do">' + S.overview.gv_cho_duyet + '</span>' : '') + '</a></li>' +
@@ -167,6 +169,8 @@
     var h = (location.hash || '#/trang-chu').replace(/^#\/?/, '');
     if (/^ma-tran/.test(h) && KT.views && KT.views.matrix) return KT.views.matrix(h);
     if (/^de(\/|$)/.test(h) && KT.views && KT.views.exam) return KT.views.exam(h);
+    if (/^cham-thi/.test(h) && KT.views && KT.views.chamThi) return KT.views.chamThi(h);
+    if (isBgh()) { location.hash = '#/cham-thi'; return; }
     if (h === 'cham-diem' && KT.views && KT.views.cham) return KT.views.cham();
     if (h === 'de-mau' && KT.views && KT.views.mau) return KT.views.mau();
     if (h === 'nguoi-dung' && isAdmin()) return viewUsers();
@@ -188,8 +192,8 @@
       if (isAdmin() && ov.gv_cho_duyet) note += '<div class="chu-y">Có <strong>' + ov.gv_cho_duyet + '</strong> giáo viên đang chờ duyệt. <a href="#/nguoi-dung">Xem và duyệt</a></div>';
       if (isAdmin() && !ov.ai_san_sang) note += '<div class="chu-y">Trợ lý AI chưa dùng được vì chưa có khóa Gemini. <a href="#/cai-dat">Cài đặt trợ lý AI</a></div>';
       var steps = [
-        ['Lập ma trận', 'Chọn khối, kỳ kiểm tra, chủ đề và số câu mỗi dạng. Hệ thống kiểm tra tổng điểm và tỷ lệ 30/40/30 hoặc 60/40.'],
-        ['Sinh đề', 'Trợ lý AI viết từng câu đúng vị trí của bản đặc tả: đơn vị kiến thức, mức độ, yêu cầu cần đạt, theo văn phong đề mẫu của trường.'],
+        ['Lập ma trận', 'Chọn môn, khối: hệ thống gợi ý cấu trúc đề theo hướng dẫn của Bộ. Nhập phạm vi kiến thức, trợ lý AI đề xuất nội dung và yêu cầu cần đạt; chương trình tính số câu, điểm.'],
+        ['Sinh bộ 4 mã đề', 'Trợ lý AI viết từng câu đúng vị trí của bản đặc tả, theo văn phong đề mẫu của trường; các mã đề cùng vị trí được viết khác nhau.'],
         ['Sửa, duyệt và xuất cho Moodle', 'Thầy cô sửa, duyệt từng câu; tổ trưởng chốt đề. Tải tệp GIFT để nhập vào Moodle, tải đề và đáp án dạng Word.'],
         ['Tính điểm', 'Sau khi thi, tải bảng điểm Moodle lên để tính lại câu đúng/sai theo thang của Bộ và ra tổng điểm.']
       ];
@@ -201,7 +205,7 @@
         '<ol class="buoc">' + steps.map(function (s, i) {
           return '<li><span class="so">' + (i + 1) + '</span><div><h3>' + esc(s[0]) + '</h3><p>' + esc(s[1]) + '</p></div>' + '<a class="btn nho" href="' + links[i] + '">Mở</a>' + '</li>';
         }).join('') + '</ol></section>' +
-        '<section class="phan"><h2>Hiện có</h2><p>' + ov.ma_tran + ' ma trận · ' + ov.cau_hoi.tong + ' câu hỏi (' + ov.cau_hoi.da_duyet + ' đã duyệt, ' + ov.cau_hoi.cho_duyet + ' chờ duyệt).</p></section>';
+        '<section class="phan"><h2>Hiện có</h2><p>' + (ov.ma_tran || 0) + ' ma trận · ' + (ov.bo_de || 0) + ' bộ đề (' + (ov.de || 0) + ' mã đề).</p></section>';
     }).catch(fail);
   }
 
@@ -215,7 +219,7 @@
   }
 
   function roleOptions(sel) {
-    return ['GIAOVIEN', 'TOTRUONG', 'GIAMSAT'].map(function (k) {
+    return ['GIAOVIEN', 'TOTRUONG', 'BGH'].map(function (k) {
       return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(VAI_TRO[k]) + '</option>';
     }).join('');
   }
