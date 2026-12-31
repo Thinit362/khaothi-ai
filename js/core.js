@@ -79,16 +79,25 @@
       if (!token || KT.auth.isExpired(token)) {
         return Promise.reject(mkErr('AUTH', 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.'));
       }
+      var ctl = (opts.timeoutMs && window.AbortController) ? new AbortController() : null, hen = null;
+      if (ctl) hen = setTimeout(function () { ctl.abort(); }, opts.timeoutMs);
       return fetch(CFG.API_URL, {
         method: 'POST',
         redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: action, token: token, args: args || [] })
-      }).then(function (r) { return r.text(); }, function () {
+        body: JSON.stringify({ action: action, token: token, args: args || [] }),
+        signal: ctl ? ctl.signal : undefined
+      }).then(function (r) { clearTimeout(hen); return r.text(); }, function (e) {
+        clearTimeout(hen);
+        if (e && e.name === 'AbortError') throw mkErr('USER', 'Máy chủ trả lời quá lâu (hơn ' + Math.round(opts.timeoutMs / 1000) + ' giây).');
         throw mkErr('NET', 'Không kết nối được máy chủ. Hãy kiểm tra mạng.');
       }).then(function (txt) {
         var j;
-        try { j = JSON.parse(txt); } catch (e) { throw mkErr('BUSY', 'Hệ thống đang đông, đang thử lại…'); }
+        try { j = JSON.parse(txt); } catch (e) {
+          // Apps Script dừng lệnh chạy quá 6 phút và trả về trang lỗi thay cho JSON.
+          if (/maximum execution time|thời gian thực thi|exceeded|timed? ?out/i.test(txt)) throw mkErr('USER', 'Máy chủ chạy quá lâu nên bị Google dừng (giới hạn 6 phút).');
+          throw mkErr('BUSY', 'Hệ thống đang đông, đang thử lại…');
+        }
         if (!j.ok) {
           var m = String(j.error || 'Có lỗi xảy ra.');
           if (/^AUTH:/.test(m)) throw mkErr('AUTH', m.replace(/^AUTH:\s*/, ''));
