@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   var KT = window.KT = window.KT || {};
-  var LOAI = ['do_thi', 'nhieu_hinh', 'so_do', 'bang_bien_thien', 'bieu_do', 'hoa_hoc', 'bang', 'anh'];
+  var LOAI = ['do_thi', 'nhieu_hinh', 'so_do', 'bang_bien_thien', 'bieu_do', 'hoa_hoc', 'bang', 'anh', 'o_orbital'];
   var MAU = { den: '#111', xanh: '#1f5fbf', do: '#c62828', xanh_la: '#2e7d32', cam: '#e65100', tim: '#6a1b9a', xam: '#777' };
   var FONT = "'Times New Roman', Times, serif";
   var DEM = 0;   // mã riêng cho vùng cắt của mỗi đồ thị trên cùng một trang
@@ -146,28 +146,42 @@
   /* ---------- Đồ thị ---------- */
   function doThi(h, canhBao) {
     var W = so(h.rong, 340), H = so(h.cao, 220);
-    var ax = h.x || {}, ay = h.y || {};
+    var ax = h.x || {}, ay = h.y || {}, ay2 = h.y2 && typeof h.y2 === 'object' ? h.y2 : null;
     var X = { min: so(ax.min, 0), max: so(ax.max, 10) }, Y = { min: so(ay.min, 0), max: so(ay.max, 10) };
     if (!(X.max > X.min)) X = { min: 0, max: 10 };
     if (!(Y.max > Y.min)) Y = { min: 0, max: 10 };
-    var ml = 40, mr = 34, mt = h.tieu_de ? 30 : 20, mb = 30;
+    var Y2 = ay2 ? { min: so(ay2.min, 0), max: so(ay2.max, 10) } : null;
+    if (Y2 && !(Y2.max > Y2.min)) Y2 = { min: 0, max: 10 };
+    var duoi = h.truc_x === 'duoi';                       // trục hoành ở đáy (đồ thị số liệu có giá trị âm)
+    var nhanX = String(ax.nhan || 'x'), dai = nhanX.length > 7;
+    var vung = Array.isArray(h.vung) ? h.vung.filter(function (v) { return v && isFinite(v.tu) && isFinite(v.den); }) : [];
+    var ml = 42, mr = Y2 ? 50 : (dai ? 24 : Math.max(40, 30 + nhanX.length * 7)), mt = (h.tieu_de ? 30 : 20) + (vung.length ? 20 : 0), mb = 30 + (dai ? 14 : 0);
     var pw = W - ml - mr, ph = H - mt - mb;
     function sx(v) { return ml + (v - X.min) / (X.max - X.min) * pw; }
     function sy(v) { return mt + ph - (v - Y.min) / (Y.max - Y.min) * ph; }
-    var x0 = sx(Math.min(Math.max(0, X.min), X.max)), y0 = sy(Math.min(Math.max(0, Y.min), Y.max));
+    function sy2(v) { return mt + ph - (v - Y2.min) / (Y2.max - Y2.min) * ph; }
+    var x0 = duoi ? ml : sx(Math.min(Math.max(0, X.min), X.max)), y0 = duoi ? mt + ph : sy(Math.min(Math.max(0, Y.min), Y.max));
     var b = '', vx = vachTu({ min: X.min, max: X.max, vach: ax.vach, buoc: ax.buoc }), vy = vachTu({ min: Y.min, max: Y.max, vach: ay.vach, buoc: ay.buoc });
     if (h.tieu_de) b += chu(W / 2, 17, h.tieu_de, { neo: 'middle', dam: true, co: 14 });
     if (h.luoi) {
-      vx.forEach(function (v) { if (v !== 0 || X.min > 0) b += duong([[sx(v), mt], [sx(v), mt + ph]], { mau: '#9aa5b1', day: 0.7, dut: '3,3' }); });
-      vy.forEach(function (v) { if (v !== 0 || Y.min > 0) b += duong([[ml, sy(v)], [ml + pw, sy(v)]], { mau: '#9aa5b1', day: 0.7, dut: '3,3' }); });
+      vx.forEach(function (v) { if (v !== 0 || X.min > 0 || duoi) b += duong([[sx(v), mt], [sx(v), mt + ph]], { mau: '#9aa5b1', day: 0.7, dut: '3,3' }); });
+      vy.forEach(function (v) { if (v !== 0 || Y.min > 0 || duoi) b += duong([[ml, sy(v)], [ml + pw, sy(v)]], { mau: '#9aa5b1', day: 0.7, dut: '3,3' }); });
     }
     var vid = 'kt-vung-' + (++DEM);
     b += '<defs><clipPath id="' + vid + '"><rect x="' + ml + '" y="' + (mt - 2) + '" width="' + pw + '" height="' + (ph + 4) + '"/></clipPath></defs>';
+    // Dải vùng: đường gạch dọc ở ranh giới, mũi tên hai đầu và nhãn phía trên
+    vung.forEach(function (v) {
+      var a = sx(Math.max(X.min, +v.tu)), c = sx(Math.min(X.max, +v.den)), yT = mt - 12;
+      [a, c].forEach(function (xx) { if (xx > ml + 1 && xx < ml + pw - 1) b += duong([[xx, yT - 4], [xx, mt + ph]], { dut: '5,4', day: 1 }); });
+      b += muiTen(a + 2, yT, c - 2, yT, { dai: 7, rong: 3, day: 1 }) + muiTen(c - 2, yT, a + 2, yT, { dai: 7, rong: 3, day: 1 });
+      if (v.nhan) b += chu((a + c) / 2, yT - 5, v.nhan, { neo: 'middle', co: 12.5 });
+    });
     // Trục
-    b += muiTen(ml - 4, y0, ml + pw + 22, y0) + muiTen(x0, mt + ph + 4, x0, mt - 14);
-    b += chu(ml + pw + 24, y0 + 17, ax.nhan || 'x', { neo: 'end', nghieng: !ax.nhan || ax.nhan.length <= 2 });
-    b += chu(x0 + 6, mt - 6, ay.nhan || 'y', { nghieng: !ay.nhan || ay.nhan.length <= 2 });
-    var hienO = h.goc !== false && X.min <= 0 && Y.min <= 0;
+    b += muiTen(ml - 4, y0, ml + pw + (Y2 ? 10 : 22), y0) + muiTen(x0, mt + ph + 4, x0, mt - (vung.length ? 4 : 14));
+    if (dai) b += chu(ml + pw, (duoi || y0 > mt + ph - 2 ? mt + ph : y0) + 30, nhanX, { neo: 'end', co: 12.5 });
+    else b += chu(ml + pw + (Y2 ? 12 : 25), y0 + 4, nhanX, { nghieng: nhanX.length <= 2 });
+    b += chu(x0 + 6, mt - (vung.length ? -12 : 6), ay.nhan || 'y', { nghieng: !ay.nhan || ay.nhan.length <= 2 });
+    var hienO = !duoi && h.goc !== false && X.min <= 0 && Y.min <= 0;
     if (hienO) b += chu(x0 - 5, y0 + 14, h.goc || 'O', { neo: 'end', nghieng: true });
     if (!ax.an_so) vx.forEach(function (v) {
       if (Math.abs(v) < 1e-12 && hienO) return;
@@ -177,30 +191,41 @@
       if (Math.abs(v) < 1e-12 && hienO) return;
       b += duong([[x0 - 3, sy(v)], [x0 + 3, sy(v)]], { day: 1 }) + chu(x0 - 6, sy(v) + 4, ay.nhan_vach && ay.nhan_vach[vy.indexOf(v)] || fmtSo(v), { neo: 'end', co: 11.5 });
     });
+    // Trục tung thứ hai (bên phải)
+    if (Y2) {
+      var xr = ml + pw;
+      b += muiTen(xr, mt + ph + 4, xr, mt - (vung.length ? 4 : 14));
+      b += chu(xr - 6, mt - (vung.length ? -12 : 6), ay2.nhan || 'y', { neo: 'end', nghieng: !ay2.nhan || ay2.nhan.length <= 2 });
+      if (!ay2.an_so) vachTu({ min: Y2.min, max: Y2.max, vach: ay2.vach, buoc: ay2.buoc }).forEach(function (v) {
+        b += duong([[xr - 3, sy2(v)], [xr + 3, sy2(v)]], { day: 1 }) + chu(xr + 6, sy2(v) + 4, fmtSo(v), { co: 11.5 });
+      });
+    }
     // Đường
-    var g = '';
+    var g = '', nen = sy(Math.min(Math.max(0, Y.min), Y.max));
     (h.duong || []).forEach(function (d, k) {
-      var pts = [];
+      var pts = [], fy = d.truc === 'y2' && Y2 ? sy2 : sy, YY = d.truc === 'y2' && Y2 ? Y2 : Y;
       try {
+        var net = { mau: mau(d.mau), dut: d.net === 'dut', day: 1.8 };
         if (Array.isArray(d.diem)) {
-          pts = d.diem.filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }).map(function (p) { return [sx(+p[0]), sy(+p[1])]; });
+          pts = d.diem.filter(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); }).map(function (p) { return [sx(+p[0]), fy(+p[1])]; });
           if (pts.length < 2) throw new Error('cần ít nhất 2 điểm');
-          g += duong(pts, { mau: mau(d.mau), dut: d.net === 'dut', day: 1.8 });
+          if (d.to) g += toVung(pts, nen, d);
+          g += duong(pts, net);
         } else {
           var f = bienDich(d.ham, d.bien || (/\bt\b/.test(String(d.ham)) ? 't' : 'x'));
           var a = so(d.tu, X.min), c = so(d.den, X.max), n = 400, seg = [];
-          var lim = (Y.max - Y.min) * 4;
+          var lim = (YY.max - YY.min) * 4;
           for (var i = 0; i <= n; i++) {
             var xv = a + (c - a) * i / n, yv = f(xv);
-            if (!isFinite(yv) || yv > Y.max + lim || yv < Y.min - lim) { if (seg.length > 1) g += duong(seg, { mau: mau(d.mau), dut: d.net === 'dut', day: 1.8 }); seg = []; continue; }
-            seg.push([sx(xv), sy(yv)]);
+            if (!isFinite(yv) || yv > YY.max + lim || yv < YY.min - lim) { if (seg.length > 1) { if (d.to) g += toVung(seg, nen, d); g += duong(seg, net); } pts = pts.concat(seg); seg = []; continue; }
+            seg.push([sx(xv), fy(yv)]);
           }
-          if (seg.length > 1) g += duong(seg, { mau: mau(d.mau), dut: d.net === 'dut', day: 1.8 });
-          pts = seg;
+          if (seg.length > 1) { if (d.to) g += toVung(seg, nen, d); g += duong(seg, net); }
+          pts = pts.concat(seg);
         }
         if (d.nhan) {
           var trong = pts.filter(function (q) { return q[0] >= ml && q[0] <= ml + pw && q[1] >= mt && q[1] <= mt + ph; });
-          var at = Array.isArray(d.nhan_tai) ? [sx(+d.nhan_tai[0]), sy(+d.nhan_tai[1])] : (trong.length ? trong[trong.length - 1] : [ml + pw, mt]);
+          var at = Array.isArray(d.nhan_tai) ? [sx(+d.nhan_tai[0]), fy(+d.nhan_tai[1])] : (trong.length ? trong[trong.length - 1] : [ml + pw, mt]);
           b += chu(at[0] + 5, at[1] - 4, d.nhan, { mau: mau(d.mau), nghieng: true });
         }
       } catch (e) { canhBao.push('Đường ' + (k + 1) + ': ' + e.message); }
@@ -216,7 +241,41 @@
         b += chu(px + dx, py + dy, p.nhan, { neo: vt === 'trai' ? 'end' : vt === 'phai' ? 'start' : 'middle', dam: true });
       }
     });
-    (h.chu || []).forEach(function (c) { if (isFinite(c.x) && isFinite(c.y)) b += chu(sx(+c.x), sy(+c.y), c.noi_dung, { neo: 'middle', co: 12, mau: mau(c.mau) }); });
+    (h.chu || []).forEach(function (c) {
+      if (!isFinite(c.x) || !isFinite(c.y)) return;
+      var cx = sx(+c.x), cy = sy(+c.y);
+      if (Array.isArray(c.den) && isFinite(c.den[0]) && isFinite(c.den[1])) {
+        var tx = sx(+c.den[0]), ty = sy(+c.den[1]), L = Math.hypot(tx - cx, ty - cy) || 1;
+        b += muiTen(cx + (tx - cx) * 10 / L, cy - 4 + (ty - cy) * 10 / L, tx - (tx - cx) * 5 / L, ty - (ty - cy) * 5 / L, { dai: 7, rong: 3, day: 1.1 });
+      }
+      b += chu(cx, cy, c.noi_dung, { neo: 'middle', co: 12, mau: mau(c.mau) });
+    });
+    return { w: W, h: H, svg: boc(W, H, b) };
+  }
+  /* Tô vùng giữa đường và đường nền (đồ thị sinh trưởng, phân bố…). */
+  function toVung(pts, nen, d) {
+    var p = pts.concat([[pts[pts.length - 1][0], nen], [pts[0][0], nen]]);
+    return '<polygon points="' + p.map(function (q) { return r2(q[0]) + ',' + r2(q[1]); }).join(' ') + '" fill="' + mau(d.mau === undefined ? 'xam' : d.mau) + '" fill-opacity="' + (d.to === 'dam' ? 0.55 : 0.22) + '" stroke="none"/>';
+  }
+
+  /* ---------- Ô orbital (cấu hình electron) ---------- */
+  function oOrbital(h, canhBao) {
+    var pl = (h.phan_lop || []).filter(function (x) { return x && Array.isArray(x.e); }).slice(0, 12);
+    if (!pl.length) throw new Error('ô orbital cần "phan_lop"');
+    var o = 24, gap = 12, b = '', x = 10, top = 10;
+    pl.forEach(function (p) {
+      var n = Math.max(1, Math.min(p.e.length, 7)), x1 = x;
+      for (var i = 0; i < n; i++) {
+        var e = Math.max(0, Math.min(2, Math.round(Number(p.e[i]) || 0))), bx = x + i * o;
+        b += '<rect x="' + bx + '" y="' + top + '" width="' + o + '" height="' + o + '" fill="#fff" stroke="#111" stroke-width="1.2"/>';
+        if (e >= 1) b += muiTen(bx + (e === 2 ? 8 : 12), top + o - 4, bx + (e === 2 ? 8 : 12), top + 4, { dai: 6, rong: 2.6, day: 1.3 });
+        if (e === 2) b += muiTen(bx + 16, top + 4, bx + 16, top + o - 4, { dai: 6, rong: 2.6, day: 1.3 });
+        if (Number(p.e[i]) > 2) canhBao.push('Mỗi ô orbital chứa tối đa 2 electron.');
+      }
+      if (p.ten) b += chu(x1 + n * o / 2, top + o + 17, p.ten, { neo: 'middle', co: 13 });
+      x += n * o + gap;
+    });
+    var W = x, H = top + o + 26;
     return { w: W, h: H, svg: boc(W, H, b) };
   }
 
@@ -515,11 +574,17 @@
 
   /* ---------- Bảng số liệu (HTML) ---------- */
   function bangHtml(h) {
-    var cot = (h.tieu_de_cot || []).map(String), hang = (h.hang || []).filter(Array.isArray);
     var td = 'border:1px solid #444;padding:3px 8px;text-align:center';
+    function o(c, the) {
+      var v = c && typeof c === 'object' ? c : { v: c }, at = '';
+      if (so(v.gop_hang, 1) > 1) at += ' rowspan="' + Math.min(20, Math.round(v.gop_hang)) + '"';
+      if (so(v.gop_cot, 1) > 1) at += ' colspan="' + Math.min(20, Math.round(v.gop_cot)) + '"';
+      return '<' + the + at + ' style="' + td + '">' + xesc(v.v == null ? '' : v.v) + '</' + the + '>';
+    }
+    var cot = Array.isArray(h.tieu_de_cot) ? h.tieu_de_cot : [], hang = (h.hang || []).filter(Array.isArray);
     return '<table style="border-collapse:collapse;margin:4px 0" border="1" cellspacing="0" cellpadding="3">' +
-      (cot.length ? '<tr>' + cot.map(function (c) { return '<th style="' + td + '">' + xesc(c) + '</th>'; }).join('') + '</tr>' : '') +
-      hang.map(function (r) { return '<tr>' + r.map(function (c) { return '<td style="' + td + '">' + xesc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+      (cot.length ? '<tr>' + cot.map(function (c) { return o(c, 'th'); }).join('') + '</tr>' : '') +
+      hang.map(function (r) { return '<tr>' + r.map(function (c) { return o(c, 'td'); }).join('') + '</tr>'; }).join('') + '</table>';
   }
 
   /* ---------- Công thức cấu tạo (SMILES) ---------- */
@@ -567,6 +632,7 @@
     if (h.loai === 'bang_bien_thien') return bangBienThien(h, canhBao);
     if (h.loai === 'bieu_do') return bieuDo(h, canhBao);
     if (h.loai === 'nhieu_hinh') return nhieuHinh(h, canhBao);
+    if (h.loai === 'o_orbital') return oOrbital(h, canhBao);
     throw new Error('Loại hình "' + h.loai + '" không vẽ được ở đây.');
   }
   /* Vẽ thành SVG. Trả về Promise<{w, h, svg, canh_bao}> hoặc {html} với bảng số liệu, {anh_id} với ảnh tải lên. */
@@ -598,5 +664,77 @@
     });
   }
 
-  KT.hinh = { LOAI: LOAI, ve: ve, png: png, docSpec: docSpec, bienDich: bienDich, bangHtml: bangHtml };
+
+  /* ---------- Công thức hóa học: \ce{...} (kiểu mhchem) -> LaTeX thường ----------
+     Để KaTeX trên web, MathJax của Moodle và công thức Word đều hiển thị được mà không cần thêm gói mhchem. */
+  function ceLoai(t) {
+    if (t === '->') return '\\rightarrow';
+    if (t === '<-') return '\\leftarrow';
+    if (t === '<=>' || t === '<->') return '\\rightleftharpoons';
+    if (t === '+') return '+';
+    if (t === '=') return '=';
+    return null;
+  }
+  function ceChat(t) {
+    var m = /^(\d+(?:\/\d+)?|\d*\.\d+)?(.*)$/.exec(t), heSo = m[1] || '', x = m[2], out = '', i = 0, trangThai = '';
+    var st = /\((g|l|s|aq|r|k|dd)\)$/.exec(x);
+    if (st && x.length > st[0].length) { trangThai = '\\,\\mathrm{(' + st[1] + ')}'; x = x.substring(0, x.length - st[0].length); }
+    while (i < x.length) {
+      var c = x.charAt(i);
+      if (c === '^') {
+        var q;
+        if (x.charAt(i + 1) === '{') { var j = x.indexOf('}', i); q = x.substring(i + 2, j < 0 ? x.length : j); i = j < 0 ? x.length : j + 1; }
+        else { var mm = /^[0-9]*[+-]|^[0-9]+|^\\circ|^[a-zA-Z]/.exec(x.substring(i + 1)) || ['']; q = mm[0]; i += 1 + q.length; }
+        out += '^{' + q + '}';
+      } else if (/[0-9]/.test(c) && i > 0 && /[A-Za-z)\]]/.test(x.charAt(i - 1))) {
+        var d = /^[0-9]+/.exec(x.substring(i))[0]; out += '_{' + d + '}'; i += d.length;
+      } else if ((c === '+' || c === '-') && i === x.length - 1 && i > 0) {
+        out += '^{' + c + '}'; i++;
+      } else if (c === '.' || c === '*' || c === '·') {
+        out += '\\cdot '; i++;
+      } else { out += c; i++; }
+    }
+    return heSo + (out ? '\\mathrm{' + out + '}' : '') + trangThai;
+  }
+  function ceTex(s) {
+    var toks = [], i = 0, cur = '';
+    s = String(s).trim();
+    while (i < s.length) {
+      var c = s.charAt(i);
+      if (c === '-' && s.charAt(i + 1) === '>' || c === '<' && /^<(=>|->|-)/.test(s.substring(i))) {
+        if (cur.trim()) toks.push(cur.trim()); cur = '';
+        var mt = /^(<=>|<->|->|<-)/.exec(s.substring(i))[0]; i += mt.length;
+        var tren = '', duoi = '';
+        if (s.charAt(i) === '[') { var e = khop(s, i, '[', ']'); tren = s.substring(i + 1, e); i = e + 1; }
+        if (s.charAt(i) === '[') { var e2 = khop(s, i, '[', ']'); duoi = s.substring(i + 1, e2); i = e2 + 1; }
+        var mui = mt === '->' ? 'xrightarrow' : mt === '<-' ? 'xleftarrow' : null;
+        if (tren || duoi) toks.push({ raw: mui ? '\\' + mui + (duoi ? '[' + duoi + ']' : '') + '{' + tren + '}' : '\\overset{' + tren + '}{\\rightleftharpoons}' });
+        else toks.push({ raw: ceLoai(mt) });
+      } else if (c === ' ') { if (cur.trim()) toks.push(cur.trim()); cur = ''; i++; }
+      else { cur += c; i++; }
+    }
+    if (cur.trim()) toks.push(cur.trim());
+    return toks.map(function (t) {
+      if (typeof t === 'object') return ' ' + t.raw + ' ';
+      var l = ceLoai(t);
+      return l ? ' ' + l + ' ' : ceChat(t);
+    }).join('').replace(/\s+/g, ' ').trim();
+  }
+  function khop(s, i, mo, dong) { var d = 0; for (var k = i; k < s.length; k++) { if (s.charAt(k) === mo) d++; else if (s.charAt(k) === dong) { d--; if (!d) return k; } } return s.length - 1; }
+  /* Thay mọi \ce{...} trong chuỗi bằng LaTeX thường. */
+  function doiCe(str) {
+    str = String(str == null ? '' : str);
+    if (str.indexOf('\\ce{') === -1) return str;
+    var out = '', i = 0;
+    while (true) {
+      var k = str.indexOf('\\ce{', i);
+      if (k === -1) { out += str.substring(i); break; }
+      var e = khop(str, k + 3, '{', '}');
+      out += str.substring(i, k) + ceTex(str.substring(k + 4, e));
+      i = e + 1;
+    }
+    return out;
+  }
+
+  KT.hinh = { LOAI: LOAI, ve: ve, png: png, docSpec: docSpec, bienDich: bienDich, bangHtml: bangHtml, doiCe: doiCe };
 })();

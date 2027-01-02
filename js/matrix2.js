@@ -3,7 +3,10 @@
 (function () {
   'use strict';
   var KT = window.KT, S = window.KTSolver, esc = KT.esc, $ = KT.$;
-  var MUC = ['BIET', 'HIEU', 'VANDUNG'], MUC_TEN = { BIET: 'Nhận biết', HIEU: 'Thông hiểu', VANDUNG: 'Vận dụng' };
+  var MUC = ['BIET', 'HIEU', 'VANDUNG'];
+  /* Tên mức theo thang của cấu trúc đang chọn (kỳ thi HSG: Thông hiểu – Vận dụng – Vận dụng cao). */
+  function tenMuc(m) { return S.tenMuc(W && W.cfg && W.cfg.thang)[m]; }
+  function nganMuc() { return S.nganMuc(W && W.cfg && W.cfg.thang); }
   var LOAI = { GK: 'Giữa kì', CK: 'Cuối kì', KT: 'Kiểm tra khác' };
   var W = null, saved = [];
 
@@ -18,8 +21,8 @@
        môn không dùng trả lời ngắn thì chuyển sang đúng/sai) và tự luận 3 điểm.
      - Khối 12: theo dạng thức đề thi tốt nghiệp THPT của từng môn.
      Tổ chuyên môn chỉnh số câu, điểm, tỉ lệ ở "Chỉnh chi tiết cấu trúc đề" nếu kế hoạch của trường khác. */
-  function cau(mcN, mcU, dsCau, tlnN, tlnU, tl, tiLeTn, muc) {
-    return { tong_diem: 10, ti_le_muc: muc || [40, 30, 30], ti_le_tn: tiLeTn, mc: { n: mcN, u: mcU }, ds: { cau: dsCau, y: 4, u: 0.25 }, tln: { n: tlnN, u: tlnU },
+  function cau(mcN, mcU, dsCau, tlnN, tlnU, tl, tiLeTn, muc, thang) {
+    return { thang: thang || '', tong_diem: 10, ti_le_muc: muc || [40, 30, 30], ti_le_tn: tiLeTn, mc: { n: mcN, u: mcU }, ds: { cau: dsCau, y: 4, u: 0.25 }, tln: { n: tlnN, u: tlnU },
       tl: tl || { BIET: { n: 0, d: 0 }, HIEU: { n: 0, d: 0 }, VANDUNG: { n: 0, d: 0 } } };
   }
   var TL3 = { BIET: { n: 0, d: 0 }, HIEU: { n: 1, d: 1 }, VANDUNG: { n: 1, d: 2 } };
@@ -30,8 +33,16 @@
     tn_khtn: { ten: 'Dạng thức tốt nghiệp THPT môn Vật lí, Hóa học, Sinh học: 18 trắc nghiệm, 4 đúng/sai, 6 trả lời ngắn', cfg: cau(18, 0.25, 4, 6, 0.25, null, 100) },
     tn_khac: { ten: 'Dạng thức tốt nghiệp THPT môn Tin học, Lịch sử, Địa lí, GD KT và PL, Công nghệ: 24 trắc nghiệm, 4 đúng/sai', cfg: cau(24, 0.25, 4, 0, 0.5, null, 100) },
     tn_anh: { ten: 'Ngoại ngữ: 40 câu trắc nghiệm', cfg: cau(40, 0.25, 0, 0, 0.5, null, 100) },
-    hsg_en: { ten: 'HSG Toán, KHTN bằng tiếng Anh (Sở GD&ĐT Hải Phòng): 40 câu trắc nghiệm, Hiểu 37,5%, Vận dụng 62,5% (90 phút)',
-      cfg: cau(40, 0.25, 0, 0, 0.5, null, 100, [0, 37.5, 62.5]) }
+    hsg_toan: { ten: 'HSG Toán bằng tiếng Anh (Sở GD&ĐT Hải Phòng): 12 trắc nghiệm 0,25 đ + 10 trả lời ngắn 0,7 đ; Thông hiểu – Vận dụng – Vận dụng cao 33,5 – 40,5 – 26% (90 phút)',
+      cfg: cau(12, 0.25, 0, 10, 0.7, null, 100, [33.5, 40.5, 26], 'hsg'), hsg: true },
+    hsg_ly_hoa: { ten: 'HSG Vật lí, Hóa học bằng tiếng Anh (Sở GD&ĐT Hải Phòng): 40 trắc nghiệm; Thông hiểu 37,5%, Vận dụng 62,5% (90 phút)',
+      cfg: cau(40, 0.25, 0, 0, 0.5, null, 100, [37.5, 62.5, 0], 'hsg'), hsg: true },
+    hsg_sinh: { ten: 'HSG Sinh học bằng tiếng Anh (Sở GD&ĐT Hải Phòng): 40 trắc nghiệm; Thông hiểu 50%, Vận dụng 50% (90 phút)',
+      cfg: cau(40, 0.25, 0, 0, 0.5, null, 100, [50, 50, 0], 'hsg'), hsg: true },
+    hsg_truong: { ten: 'Khảo sát HSG cấp trường: 40 trắc nghiệm; Thông hiểu – Vận dụng – Vận dụng cao 20 – 40 – 40% (90 phút)',
+      cfg: cau(40, 0.25, 0, 0, 0.5, null, 100, [20, 40, 40], 'hsg'), hsg: true },
+    hsg_en: { ten: 'HSG bằng tiếng Anh, bản cũ 3.4 (40 trắc nghiệm, Hiểu 37,5%, Vận dụng 62,5%)',
+      cfg: cau(40, 0.25, 0, 0, 0.5, null, 100, [0, 37.5, 62.5]), hsg: true }
   };
   var TEN_MAU = {}; Object.keys(MAU).forEach(function (k) { TEN_MAU[k] = MAU[k].ten; });
   var MON_GOI_Y = ['Toán', 'Vật lí', 'Hóa học', 'Sinh học', 'Tin học', 'Lịch sử', 'Địa lí', 'Giáo dục kinh tế và pháp luật', 'Công nghệ', 'Tiếng Anh'];
@@ -44,10 +55,17 @@
     if (khoi === '12') return /^toan/.test(m) ? 'tn_toan' : (coTln ? 'tn_khtn' : 'tn_khac');
     return coTln ? 'cv_tln' : 'cv_ds';
   }
+  /* Đang dùng cấu trúc HSG của Sở mà đổi môn: chuyển sang cấu trúc HSG đúng môn. */
+  function goiYHsg(mon) {
+    var m = boDau(mon);
+    if (/^toan|math/.test(m)) return 'hsg_toan';
+    if (/sinh|biolog/.test(m)) return 'hsg_sinh';
+    return 'hsg_ly_hoa';
+  }
   /* Nhận ra cấu trúc có sẵn từ cấu hình đã lưu; không khớp thì là cấu trúc tự chỉnh. */
   function mauCho(khoi, cfg) {
     if (!cfg) return goiYMau('', khoi);
-    var sig = function (c) { return [c.mc.n, c.mc.u, c.ds.cau, c.tln.n, c.tln.u, c.tl.BIET.d + c.tl.HIEU.d + c.tl.VANDUNG.d, c.ti_le_muc.join('/')].join('|'); };
+    var sig = function (c) { return [c.mc.n, c.mc.u, c.ds.cau, c.tln.n, c.tln.u, c.tl.BIET.d + c.tl.HIEU.d + c.tl.VANDUNG.d, c.ti_le_muc.join('/'), c.thang || ''].join('|'); };
     var s = sig(cfg), k = Object.keys(MAU).filter(function (x) { return sig(MAU[x].cfg) === s; })[0];
     return k || 'tu_chinh';
   }
@@ -101,11 +119,12 @@
       '<div class="truong"><label for="a-mau">Cấu trúc đề</label><select id="a-mau">' + opt(W.mau === 'tu_chinh' ? Object.assign({ tu_chinh: 'Cấu trúc tự chỉnh (đang dùng)' }, TEN_MAU) : TEN_MAU, W.mau) + '</select><p class="goi-y">Hệ thống tự gợi ý cấu trúc theo môn và khối. Khối 10, 11 theo CV 7991 của Bộ GD&amp;ĐT; khối 12 theo dạng thức đề tốt nghiệp THPT của môn. Tổ có kế hoạch khác thì chỉnh ở mục dưới.</p></div>' +
       '<details><summary>Chỉnh chi tiết cấu trúc đề</summary><div style="margin-top:.8rem">' +
       '<div class="hang">' +
-      n('tong_diem', 'Tổng điểm', c.tong_diem) + n('ti_le_muc0', 'Nhận biết (%)', c.ti_le_muc[0]) + n('ti_le_muc1', 'Thông hiểu (%)', c.ti_le_muc[1]) + n('ti_le_muc2', 'Vận dụng (%)', c.ti_le_muc[2]) + '</div>' +
+      '<div class="truong"><label for="a-thang">Thang mức độ</label><select id="a-thang">' + opt({ '': 'Nhận biết – Thông hiểu – Vận dụng', hsg: 'Thông hiểu – Vận dụng – Vận dụng cao (thi học sinh giỏi)' }, c.thang || '') + '</select></div>' +
+      n('tong_diem', 'Tổng điểm', c.tong_diem) + n('ti_le_muc0', tenMuc('BIET') + ' (%)', c.ti_le_muc[0]) + n('ti_le_muc1', tenMuc('HIEU') + ' (%)', c.ti_le_muc[1]) + n('ti_le_muc2', tenMuc('VANDUNG') + ' (%)', c.ti_le_muc[2]) + '</div>' +
       '<div class="hang">' + n('mc_n', 'Số câu trắc nghiệm', c.mc.n) + n('mc_u', 'Điểm mỗi câu trắc nghiệm', c.mc.u) +
       n('ds_cau', 'Số câu đúng/sai', c.ds.cau) + n('ds_y', 'Số ý mỗi câu đúng/sai', c.ds.y) + n('ds_u', 'Điểm mỗi ý đúng/sai', c.ds.u) + '</div>' +
       ('<div class="hang">' + n('tln_n', 'Số câu trả lời ngắn', c.tln.n) + n('tln_u', 'Điểm mỗi câu trả lời ngắn', c.tln.u) + '</div>' +
-        '<div class="hang">' + MUC.map(function (m, i) { return n('tl_n' + i, 'Số câu tự luận, ' + MUC_TEN[m].toLowerCase(), tl[m].n) + n('tl_d' + i, 'Điểm tự luận, ' + MUC_TEN[m].toLowerCase(), tl[m].d); }).join('') + '</div>') +
+        '<div class="hang">' + MUC.map(function (m, i) { return n('tl_n' + i, 'Số câu tự luận, ' + tenMuc(m).toLowerCase(), tl[m].n) + n('tl_d' + i, 'Điểm tự luận, ' + tenMuc(m).toLowerCase(), tl[m].d); }).join('') + '</div>') +
       '</div></details><div id="a-kt" aria-live="polite" style="margin-top:.8rem"></div>';
     ktCauTruc();
   }
@@ -142,7 +161,7 @@
           '<div class="truong"><label>Chủ đề/Chương</label><input type="text" data-d="chu_de" maxlength="120" value="' + esc(d.chu_de) + '"></div>' +
           '<div class="truong"><label>Nội dung/Đơn vị kiến thức</label><input type="text" data-d="noi_dung" maxlength="200" value="' + esc(d.noi_dung) + '"></div>' +
           '<div class="truong"><label>Trọng số (1 đến 5)</label><input type="text" inputmode="numeric" data-d="trong_so" value="' + esc(d.trong_so) + '"></div></div>' +
-          MUC.map(function (m) { return '<div class="truong"><label>Yêu cầu cần đạt, ' + MUC_TEN[m].toLowerCase() + '</label><input type="text" data-y="' + m + '" maxlength="500" value="' + esc((d.yccd || {})[m] || '') + '"></div>'; }).join('') +
+          MUC.map(function (m) { return '<div class="truong"><label>Yêu cầu cần đạt, ' + tenMuc(m).toLowerCase() + '</label><input type="text" data-y="' + m + '" maxlength="500" value="' + esc((d.yccd || {})[m] || '') + '"></div>'; }).join('') +
           '<button type="button" class="btn do nho" data-a="xoa" data-i="' + i + '">Xóa dòng này</button></div>';
       }).join('') : '<p class="xam">Chưa có đơn vị kiến thức nào.</p>') +
       (dv.length ? '<p><button type="button" class="btn" data-a="tinh" id="bt-tinh">Tính ma trận từ các đơn vị này</button></p>' : '');
@@ -151,10 +170,11 @@
   function v3() {
     var b = $('#b3');
     if (!W.grid) { b.innerHTML = '<h2>Bước 3. Ma trận và bản đặc tả</h2><p class="xam">Hoàn thành bước 2 rồi bấm “Tính ma trận”. Bảng ma trận 20 cột và bảng đặc tả 16 cột sẽ hiện ở đây.</p>'; return; }
-    var c = W.cfg, g = W.grid, t = S.tong(g, c), b20 = S.bang20(g, c), b16 = S.bang16(g, W.don_vi), loi = S.kiem(g, c);
+    var c = W.cfg, g = W.grid, t = S.tong(g, c), b20 = S.bang20(g, c), b16 = S.bang16(g, W.don_vi, c.thang), loi = S.kiem(g, c), NG = nganMuc();
+    var baCot = '<th>' + NG[0] + '</th><th>' + NG[1] + '</th><th>' + NG[2] + '</th>';
     var dsNhom = ['MC', 'DS', 'TLN', 'TL'];
     var head1 = '<tr><th rowspan="2">STT</th><th rowspan="2">Chủ đề/Chương</th><th rowspan="2">Nội dung/ĐVKT</th><th colspan="3">MC</th><th colspan="3">ĐS</th><th colspan="3">TLN</th><th colspan="3">TL</th><th colspan="3">Tổng</th><th rowspan="2">Tỉ lệ %</th><th rowspan="2">Điểm</th></tr>' +
-      '<tr>' + [0, 1, 2, 3, 4].map(function () { return '<th>Biết</th><th>Hiểu</th><th>Vận dụng</th>'; }).join('') + '</tr>';
+      '<tr>' + [0, 1, 2, 3, 4].map(function () { return baCot; }).join('') + '</tr>';
     var body = g.rows.map(function (r, i) {
       return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.chu_de) + '</td><td>' + esc(r.noi_dung) + '</td>' +
         dsNhom.map(function (d) { return [0, 1, 2].map(function (l) { return d === 'DS' ? '<td class="so">' + r.o[d][l] + '</td>' : '<td><input class="so" type="text" inputmode="numeric" data-g="' + i + '|' + d + '|' + l + '" value="' + r.o[d][l] + '"></td>'; }).join(''); }).join('') +
@@ -163,12 +183,12 @@
     var cuoi = b20.dong[b20.dong.length - 1];
     var foot = '<tr class="tong"><td></td><td><b>Tổng cộng</b></td><td></td>' + cuoi.slice(3).map(function (x) { return '<td class="so"><b>' + fmt(x) + '</b></td>'; }).join('') + '</tr>';
     b.innerHTML = '<h2>Bước 3. Ma trận và bản đặc tả</h2>' +
-      '<div id="a-loi" aria-live="polite">' + (loi.length ? '<div class="chu-y"><b>Cần chỉnh trước khi lưu:</b><br>' + loi.map(esc).join('<br>') + '</div>' : '<p><span class="nhan la">Khớp cấu trúc</span> Tổng ' + fmt(t.diem) + ' điểm, nhận biết ' + fmt(t.mucDiem[0] / 4) + ', thông hiểu ' + fmt(t.mucDiem[1] / 4) + ', vận dụng ' + fmt(t.mucDiem[2] / 4) + ' điểm.</p>') + '</div>' +
+      '<div id="a-loi" aria-live="polite">' + (loi.length ? '<div class="chu-y"><b>Cần chỉnh trước khi lưu:</b><br>' + loi.map(esc).join('<br>') + '</div>' : '<p><span class="nhan la">Khớp cấu trúc</span> Tổng ' + fmt(t.diem) + ' điểm, ' + MUC.map(function (m, l) { return tenMuc(m).toLowerCase() + ' ' + fmt(t.mucD[l]); }).join(', ') + ' điểm.</p>') + '</div>' +
       '<p class="xam">Thầy cô sửa trực tiếp số câu ở các cột MC, TLN và TL nếu cần. Cột ĐS (đúng/sai, tính theo ý) thay đổi ở bước 1 rồi tính lại.</p>' +
       '<h3>Ma trận đề kiểm tra</h3><div class="bang-boc"><table class="mt ma-tran20"><thead>' + head1 + '</thead><tbody>' + body + foot + '</tbody></table></div>' +
       '<h3 style="margin-top:1.4rem">Bản đặc tả đề kiểm tra</h3><div class="bang-boc"><table class="mt dac-ta16"><thead><tr>' +
       ['TT', 'Chủ đề/Chương', 'Nội dung/ĐVKT', 'Yêu cầu cần đạt'].map(function (x) { return '<th rowspan="2">' + x + '</th>'; }).join('') +
-      '<th colspan="3">MC</th><th colspan="3">ĐS</th><th colspan="3">TLN</th><th colspan="3">TL</th></tr><tr>' + [0, 1, 2, 3].map(function () { return '<th>Biết</th><th>Hiểu</th><th>Vận dụng</th>'; }).join('') + '</tr></thead><tbody>' +
+      '<th colspan="3">MC</th><th colspan="3">ĐS</th><th colspan="3">TLN</th><th colspan="3">TL</th></tr><tr>' + [0, 1, 2, 3].map(function () { return baCot; }).join('') + '</tr></thead><tbody>' +
       b16.dong.map(function (r) { return '<tr>' + r.map(function (x, k) { return '<td' + (k >= 4 ? ' class="so"' : '') + '>' + esc(x) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
       '<div class="hanh-dong" style="margin-top:1rem">' + (W.sua_duoc === false ? '' : '<button type="button" class="btn" data-a="luu" id="bt-luu">Lưu ma trận</button>') +
       (W.ma_tran_id && !W.dirty && !loi.length ? '<a class="btn" href="#/de/moi/' + esc(W.ma_tran_id) + '">Sinh đề từ ma trận này</a>' : '') +
@@ -181,17 +201,19 @@
     if (el.id === 'a-ten') W.ten = el.value;
     else if (el.id === 'a-tg') W.thoi_gian_phut = num(el.value);
     else if (el.id === 'a-loai') W.loai = el.value;
-    else if (el.id === 'a-mon') { W.meta.mon = el.value; if (ev.type === 'change' && W.mau !== 'hsg_en') { W.mau = goiYMau(W.meta.mon, W.khoi); W.cfg = clone(MAU[W.mau].cfg); W.grid = null; v1(); v3(); } }
+    else if (el.id === 'a-mon') { W.meta.mon = el.value; if (ev.type === 'change' && /^hsg_(toan|ly_hoa|sinh)$/.test(W.mau)) { W.mau = goiYHsg(W.meta.mon); W.cfg = clone(MAU[W.mau].cfg); W.grid = null; v1(); v3(); }
+    else if (ev.type === 'change' && !(MAU[W.mau] && MAU[W.mau].hsg)) { W.mau = goiYMau(W.meta.mon, W.khoi); W.cfg = clone(MAU[W.mau].cfg); W.grid = null; v1(); v3(); } }
     else if (el.id === 'a-bo') W.meta.bo_sach = el.value;
     else if (el.id === 'a-nn') W.meta.ngon_ngu = el.value;
     else if (el.id === 'a-pv') W.meta.pham_vi = el.value;
-    else if (el.id === 'a-khoi') { W.khoi = el.value; if (W.mau !== 'hsg_en') { W.mau = goiYMau(W.meta.mon, W.khoi); W.cfg = clone(MAU[W.mau].cfg); } W.grid = null; v1(); v3(); }
+    else if (el.id === 'a-khoi') { W.khoi = el.value; if (!(MAU[W.mau] && MAU[W.mau].hsg)) { W.mau = goiYMau(W.meta.mon, W.khoi); W.cfg = clone(MAU[W.mau].cfg); } W.grid = null; v1(); v3(); }
     else if (el.id === 'a-mau') {
       if (!MAU[el.value]) return;
       W.mau = el.value; W.cfg = clone(MAU[W.mau].cfg);
-      if (W.mau === 'hsg_en') { W.meta.ngon_ngu = 'en'; W.thoi_gian_phut = 90; W.loai = 'KT'; if (W.khoi === '12') W.khoi = '11'; }
+      if (MAU[W.mau].hsg) { W.meta.ngon_ngu = 'en'; W.thoi_gian_phut = 90; W.loai = 'KT'; if (W.khoi === '12') W.khoi = '11'; }
       W.grid = null; v1(); v3();
     }
+    else if (el.id === 'a-thang') { W.cfg.thang = el.value; W.mau = mauCho(W.khoi, W.cfg); W.grid = null; v1(); v2(); v3(); }
     else if (el.hasAttribute('data-c')) { docCfg(); ktCauTruc(); if (ev.type === 'change') { W.grid = null; v3(); } }
     else if (el.hasAttribute('data-d')) { var i = +el.closest('[data-i]').getAttribute('data-i'), f = el.getAttribute('data-d'); W.don_vi[i][f] = f === 'trong_so' ? Math.min(5, Math.max(1, Math.round(num(el.value)) || 1)) : el.value; W.grid = null; if (ev.type === 'change') v3(); }
     else if (el.hasAttribute('data-y')) { var j = +el.closest('[data-i]').getAttribute('data-i'); W.don_vi[j].yccd = W.don_vi[j].yccd || {}; W.don_vi[j].yccd[el.getAttribute('data-y')] = el.value; if (W.grid) capNhatDacTa(); }
@@ -221,7 +243,7 @@
     if (W.meta.pham_vi.length < 3) { KT.toast('Hãy nhập phạm vi kiến thức ở bước 1 trước.', 'err'); $('#a-pv').focus(); return; }
     if (W.don_vi.length && !window.confirm('Danh sách hiện có sẽ được thay bằng gợi ý mới. Tiếp tục?')) return;
     ui().busy(btn, true, 'Trợ lý đang soạn…');
-    KT.api('api_aiScope', [{ khoi: W.khoi, mon: W.meta.mon, bo_sach: W.meta.bo_sach, pham_vi: W.meta.pham_vi, so_don_vi: Math.max(3, Math.min(12, Math.round(W.cfg.mc.n / 2) + 2)) }]).then(function (r) {
+    KT.api('api_aiScope', [{ thang: W.cfg.thang || '', khoi: W.khoi, mon: W.meta.mon, bo_sach: W.meta.bo_sach, pham_vi: W.meta.pham_vi, so_don_vi: Math.max(3, Math.min(12, Math.round(W.cfg.mc.n / 2) + 2)) }]).then(function (r) {
       ui().busy(btn, false); W.don_vi = r.don_vi; W.grid = null; v2(); v3();
       KT.toast('Đã có ' + r.don_vi.length + ' đơn vị kiến thức. Thầy cô xem lại rồi bấm “Tính ma trận”.');
     }).catch(function (e) { ui().busy(btn, false); ui().fail(e); });
@@ -254,7 +276,7 @@
   }
 
   /* ---------- Xuất bảng ---------- */
-  function bangXuat() { return { b20: S.bang20(W.grid, W.cfg), b16: S.bang16(W.grid, W.don_vi) }; }
+  function bangXuat() { return { b20: S.bang20(W.grid, W.cfg), b16: S.bang16(W.grid, W.don_vi, W.cfg.thang) }; }
   function md(b) { var l = function (r) { return '| ' + r.map(function (x) { return String(x).replace(/\|/g, '/').replace(/\n/g, ' '); }).join(' | ') + ' |'; };
     return [l(b.cot), l(b.cot.map(function () { return '---'; }))].concat(b.dong.map(l)).join('\n'); }
   function sao() {

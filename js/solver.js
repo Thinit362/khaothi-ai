@@ -5,14 +5,36 @@
   var MUC = ['BIET', 'HIEU', 'VANDUNG'];
   var MUC_TEN = { BIET: 'Nhận biết', HIEU: 'Thông hiểu', VANDUNG: 'Vận dụng' };
   var DANG = ['MC', 'DS', 'TLN', 'TL'];
+  /* Thang mức độ: mặc định Nhận biết – Thông hiểu – Vận dụng; kỳ thi học sinh giỏi (cfg.thang = 'hsg')
+     dùng Thông hiểu – Vận dụng – Vận dụng cao. Mã nội bộ vẫn là BIET, HIEU, VANDUNG. */
+  var TEN_HSG = { BIET: 'Thông hiểu', HIEU: 'Vận dụng', VANDUNG: 'Vận dụng cao' };
+  function tenMuc(thang) { return thang === 'hsg' ? TEN_HSG : MUC_TEN; }
+  function nganMuc(thang) { return thang === 'hsg' ? ['Thông hiểu', 'Vận dụng', 'Vận dụng cao'] : ['Biết', 'Hiểu', 'Vận dụng']; }
+  function kyHieuMuc(thang) { return thang === 'hsg' ? ['TH', 'VD', 'VDC'] : ['NB', 'TH', 'VD']; }
+  function doiCot(cot, thang) {
+    if (thang !== 'hsg') return cot;
+    var n = nganMuc(''), m = nganMuc('hsg');
+    return cot.map(function (c) { for (var i = 2; i >= 0; i--) { var k = c.lastIndexOf(n[i]); if (k > 0 && k + n[i].length === c.length) return c.substring(0, k) + m[i]; } return c; });
+  }
   var DANG_TEN = { MC: 'MC', DS: 'ĐS', TLN: 'TLN', TL: 'TL' };
-  var Q = 4; // quy đổi điểm sang đơn vị 0,25
+  /* Điểm được quy đổi sang số nguyên "đơn vị": mặc định 0,25 điểm (Q = 4). Đề có điểm lẻ khác
+     (ví dụ trả lời ngắn 0,7 điểm của đề HSG Toán) dùng đơn vị 0,05 (Q = 20) hoặc 0,01 (Q = 100). */
+  var Q = 4;
+  function laNguyen(x) { return Math.abs(x - Math.round(x)) < 1e-6; }
+  function datQ(cfg) {
+    var vals = [cfg.tong_diem, cfg.mc.u, cfg.ds.u, cfg.tln.u].concat(MUC.map(function (m) { return cfg.tl[m] ? cfg.tl[m].d : 0; }))
+      .concat(cfg.ti_le_muc.map(function (p) { return cfg.tong_diem * p / 100; }));
+    var ds = [4, 20, 100];
+    for (var i = 0; i < ds.length; i++) if (vals.every(function (v) { return laNguyen((Number(v) || 0) * ds[i]); })) { Q = ds[i]; return Q; }
+    Q = 100; return Q;
+  }
 
   function r2(x) { return Math.round(x * 100) / 100; }
   function toUnits(p) { return Math.round(p * Q); }
 
   /* Đơn vị điểm của một "ô" (một câu hoặc một ý) ở mỗi dạng, tính bằng đơn vị 0,25. */
   function unitPts(cfg) {
+    datQ(cfg);
     return {
       MC: toUnits(cfg.mc.u), DS: toUnits(cfg.ds.u), TLN: toUnits(cfg.tln.u),
       TL: MUC.map(function (m) { var t = cfg.tl[m]; return t && t.n ? toUnits(t.d) / t.n : 0; })
@@ -32,7 +54,7 @@
     var tong = toUnits(cfg.tong_diem);
     var tieu = cfg.ti_le_muc.map(function (p) { return tong * p / 100; });
     if (tieu.some(function (t) { return Math.abs(t - Math.round(t)) > 1e-9; })) {
-      return { error: 'Tỉ lệ mức độ ' + cfg.ti_le_muc.join('-') + '% không ra điểm là bội số của 0,25. Hãy chỉnh tỉ lệ.' };
+      return { error: 'Tỉ lệ mức độ ' + cfg.ti_le_muc.join('-') + '% không ra điểm khớp với điểm mỗi câu. Hãy chỉnh tỉ lệ.' };
     }
     tieu = tieu.map(Math.round);
     var tlU = [0, 0, 0];
@@ -147,13 +169,14 @@
       });
       r.diemU = dU; r.diem = r2(dU / Q); r.tiLe = tongDiem ? r2(dU / tongDiem * 100) : 0; t.diem += dU;
     });
+    t.mucD = t.mucDiem.map(function (x) { return r2(x / Q); });
     t.diemU = t.diem; t.diem = r2(t.diem / Q); t.tiLe = tongDiem ? r2(t.diemU / tongDiem * 100) : 0;
     return t;
   }
 
   /* Kiểm tra độc lập: trả về danh sách lỗi, rỗng nghĩa là đạt hết. */
   function kiem(grid, cfg) {
-    var e = [], t = tong(grid, cfg), tongU = toUnits(cfg.tong_diem), u = unitPts(cfg);
+    var e = [], t = tong(grid, cfg), u = unitPts(cfg), tongU = toUnits(cfg.tong_diem);
     var cau = { MC: cfg.mc.n, DS: cfg.ds.cau * cfg.ds.y, TLN: cfg.tln.n };
     ['MC', 'DS', 'TLN'].forEach(function (d) {
       if (t.dang[d] !== cau[d]) e.push((d === 'DS' ? 'Đúng/sai' : d === 'MC' ? 'Trắc nghiệm' : 'Trả lời ngắn') + ': ma trận có ' + t.dang[d] + (d === 'DS' ? ' ý' : ' câu') + ', cấu trúc đề cần ' + cau[d] + '.');
@@ -163,7 +186,7 @@
     if (t.diemU !== tongU) e.push('Tổng điểm là ' + t.diem + ', cần ' + cfg.tong_diem + '.');
     MUC.forEach(function (m, l) {
       var can = tongU * cfg.ti_le_muc[l] / 100;
-      if (Math.abs(t.mucDiem[l] - can) > 1e-9) e.push(MUC_TEN[m] + ': ' + r2(t.mucDiem[l] / Q) + ' điểm (' + r2(t.mucDiem[l] / tongU * 100) + '%), cần ' + cfg.ti_le_muc[l] + '%.');
+      if (Math.abs(t.mucDiem[l] - can) > 1e-9) e.push(tenMuc(cfg.thang)[m] + ': ' + r2(t.mucDiem[l] / Q) + ' điểm (' + r2(t.mucDiem[l] / tongU * 100) + '%), cần ' + cfg.ti_le_muc[l] + '%.');
     });
     var tnDiem = (t.dangDiem.MC + t.dangDiem.DS + t.dangDiem.TLN);
     if (cfg.ti_le_tn != null && Math.abs(tnDiem - tongU * cfg.ti_le_tn / 100) > 1e-9) e.push('Tỉ lệ trắc nghiệm: ' + r2(tnDiem / tongU * 100) + '%, cần ' + cfg.ti_le_tn + '%.');
@@ -187,7 +210,7 @@
     DANG.forEach(function (d) { for (var l = 0; l < 3; l++) cuoi.push(grid.rows.reduce(function (a, r) { return a + (Number(r.o[d][l]) || 0); }, 0)); });
     t.muc.forEach(function (c) { cuoi.push(c); });
     cuoi.push(t.tiLe, t.diem); out.push(cuoi);
-    return { cot: COT20, dong: out };
+    return { cot: doiCot(COT20, cfg.thang), dong: out };
   }
 
   /* Đánh số câu theo đúng thứ tự dòng rồi mức, dùng cho bảng đặc tả và cho bước sinh đề. */
@@ -219,24 +242,25 @@
 
   var COT16 = ['TT', 'Chủ đề/Chương', 'Nội dung/ĐVKT', 'Yêu cầu cần đạt',
     'MC-Biết', 'MC-Hiểu', 'MC-Vận dụng', 'ĐS-Biết', 'ĐS-Hiểu', 'ĐS-Vận dụng', 'TLN-Biết', 'TLN-Hiểu', 'TLN-Vận dụng', 'TL-Biết', 'TL-Hiểu', 'TL-Vận dụng'];
-  function bang16(grid, don_vi) {
+  function bang16(grid, don_vi, thang) {
     var d = danhSo(grid), out = [];
     grid.rows.forEach(function (r, i) {
       var yc = (don_vi[i] && don_vi[i].yccd) || {};
       for (var l = 0; l < 3; l++) {
         var co = DANG.some(function (g) { return r.o[g][l] > 0; });
         if (!co) continue;
-        var tag = ['[NB]', '[TH]', '[VD]'][l];
+        var tag = '[' + kyHieuMuc(thang)[l] + ']';
         var line = [i + 1, r.chu_de, r.noi_dung, tag + ' ' + (yc[MUC[l]] || '')];
         DANG.forEach(function (g) { for (var k = 0; k < 3; k++) line.push(k === l ? d.ma[i][g][k].join(', ') : ''); });
         out.push(line);
       }
     });
-    return { cot: COT16, dong: out, slots: d.slots };
+    return { cot: doiCot(COT16, thang), dong: out, slots: d.slots };
   }
 
   var api = { MUC: MUC, MUC_TEN: MUC_TEN, DANG: DANG, COT20: COT20, COT16: COT16, chia: chia, tong: tong, kiem: kiem,
-              bang20: bang20, bang16: bang16, danhSo: danhSo, unitPts: unitPts, toUnits: toUnits };
+              bang20: bang20, bang16: bang16, danhSo: danhSo, unitPts: unitPts, toUnits: toUnits,
+              tenMuc: tenMuc, nganMuc: nganMuc, kyHieuMuc: kyHieuMuc };
   root.KTSolver = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
