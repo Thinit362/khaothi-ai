@@ -249,3 +249,18 @@ label.chon { display: inline-flex; align-items: center; font-weight: 500; gap: .
 .goi-y-ai{background:#fff8e6;border-left:4px solid #e0a100;border-radius:6px;padding:.5rem .75rem;margin:.4rem 0}
 .bai-tl{border-bottom:1px solid #e3e8f2;padding-bottom:.8rem}
 input.loi{border-color:#c62828;box-shadow:0 0 0 2px rgba(198,40,40,.2)}
+
+/* Hình minh họa (3.6.0) */
+.hinh-mh { margin: .5rem 0 .6rem; text-align: center; overflow-x: auto; }
+.hinh-mh svg, .hinh-mh img { max-width: 100%; height: auto; }
+.hinh-mh table { margin: .3rem auto; }
+.khung-hinh { border: 1px dashed #9fb3cc; border-radius: 8px; padding: .6rem .9rem; margin: .6rem 0; background: #fbfdff; }
+.khung-hinh legend { font-weight: 600; padding: 0 .3rem; }
+.khung-hinh .hanh-dong { flex-wrap: wrap; gap: .4rem; }
+.hang-nhap { display: flex; gap: .4rem; }
+.hang-nhap input { flex: 1; min-width: 0; }
+.an-tep { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+label.btn { position: relative; cursor: pointer; }
+label.btn:focus-within { outline: 3px solid #f5b400; outline-offset: 2px; }
+.nang-cao textarea { width: 100%; font-family: Consolas, "Courier New", monospace; font-size: .85rem; }
+@media print { .khung-hinh { display: none; } }
